@@ -79,6 +79,54 @@ e argumentos `{"modulo": "PDV"}` (ou `FISCAL`).
 
 Nova migration: `docker compose exec plano-teste-api php artisan make:migration create_xxx_table`
 
+## Usar o sistema pelo Claude (servidor MCP)
+
+O sistema expõe um servidor MCP em **`http://localhost:8090/api/mcp`** (transporte Streamable HTTP).
+Com ele, o Claude consulta e alimenta o sistema direto pela conversa: "como está a qualidade da versão 3.8?",
+"escreva os casos da regra 4 e coloque no plano de regressão", "registre que o caso 12 falhou por timeout",
+"leia a NT 2025.001 do cofre e monte o backlog do módulo FISCAL".
+
+### Claude Code
+Abra o Claude Code na pasta do projeto: o arquivo `.mcp.json` já registra o servidor (aprove quando ele perguntar).
+Ou, em qualquer pasta:
+```bash
+claude mcp add --transport http plano-teste http://localhost:8090/api/mcp
+```
+
+### Claude Desktop (Windows)
+Precisa do Node.js instalado no Windows (usa a ponte `mcp-remote`).
+1. Claude Desktop → **Configurações → Desenvolvedor → Editar configuração** (abre `%APPDATA%\Claude\claude_desktop_config.json`).
+2. Cole o conteúdo de [`docs/mcp/claude_desktop_config.json`](docs/mcp/claude_desktop_config.json)
+   (se já houver outros servidores, acrescente só o bloco `"plano-teste"` dentro de `mcpServers`).
+3. Feche o Claude Desktop pela bandeja do sistema (fechar a janela não basta) e abra de novo.
+4. O "plano-teste" aparece no menu de ferramentas da conversa.
+
+O Docker do WSL publica a porta 8090 no Windows, então `localhost:8090` funciona dos dois lados.
+
+### Ferramentas disponíveis (22)
+| Área | Ferramentas |
+|---|---|
+| Visão geral | `resumo_qualidade` |
+| Planos | `listar_planos`, `obter_plano`, `criar_plano`, `atualizar_plano`, `alterar_status_plano` |
+| Casos e execuções | `adicionar_casos` (vários de uma vez), `atualizar_caso`, `registrar_execucao`, `listar_execucoes` |
+| Regras de negócio | `listar_modulos`, `listar_regras`, `obter_regra`, `criar_regra`, `atualizar_regra`, `gerar_plano_da_regra` |
+| Cofre | `buscar_documentos`, `ler_documento` (texto de .txt/.md/.csv/.json/.xml/.docx) |
+| Backlog | `listar_backlogs`, `obter_backlog`, `salvar_backlog`, `gerar_plano_do_backlog` |
+
+Também há 3 **prompts** prontos (atalhos `/` no Claude): `casos_da_regra`, `analisar_falhas` e `gerar_backlog`.
+
+Nenhuma ferramenta apaga dados. Todas passam pelas mesmas regras de negócio da tela: plano concluído não muda,
+falha exige observação, regra em validação não é editada etc. Quando o Claude erra um argumento, o erro volta
+para ele corrigir. Execuções registradas pelo Claude ficam com "Claude (MCP)" em *executado por*.
+
+**Segurança:** sem `MCP_TOKEN` o servidor aceita qualquer chamada que chegue à porta 8090 (adequado só para uso
+na sua máquina). Requisições vindas de páginas de outros sites são recusadas. Se expuser a API na rede, defina
+`MCP_TOKEN` no `.env` da raiz e use [`docs/mcp/claude_desktop_config.com-token.json`](docs/mcp/claude_desktop_config.com-token.json)
+(no Claude Code: `claude mcp add --transport http plano-teste http://localhost:8090/api/mcp --header "Authorization: Bearer SEU_TOKEN"`).
+
+> O Claude no navegador (claude.ai) só conecta a servidores MCP com endereço público HTTPS; para ele seria
+> preciso publicar a API (ex.: túnel) e usar `MCP_TOKEN`.
+
 ## Funcionalidades novas em detalhe
 
 ### Validação de regras de negócio (PM | PO)
@@ -159,9 +207,11 @@ backend/src/
 │   ├── IA/ClaudeGeradorBacklog.php           # Messages API do Claude
 │   ├── Mcp/ClienteMcpHttp.php                # cliente MCP Streamable HTTP (JSON e SSE)
 │   └── Providers/DomainServiceProvider.php  # bind interface → implementação
-└── Interfaces/Http/             # entrada HTTP
-    ├── Controllers/             # finos: Request → DTO → caso de uso → JSON
-    └── Requests/                # validação de formato (FormRequest)
+└── Interfaces/                  # entradas
+    ├── Mcp/                     # servidor MCP para o Claude: ServidorMcp (JSON-RPC), RegistroFerramentas, McpController
+    └── Http/                    # API REST usada pelo frontend
+        ├── Controllers/         # finos: Request → DTO → caso de uso → JSON
+        └── Requests/            # validação de formato (FormRequest)
 ```
 
 Dependências só apontam para dentro: `Interfaces → Application → Domain` e `Infrastructure → Domain/Application`.

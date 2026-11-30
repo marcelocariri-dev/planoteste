@@ -148,6 +148,30 @@ final class GerenciarBacklog
         return $this->backlogs->salvar($backlog)->toArray();
     }
 
+    /**
+     * Backlog gerado fora do sistema (ex.: pelo Claude via MCP) já no formato de épicos/histórias.
+     *
+     * @param array<int, array> $epicos
+     */
+    public function registrarGeradoExternamente(array $d, array $epicos, string $modelo): array
+    {
+        $moduloId = ! empty($d['modulo_id']) ? (int) $d['modulo_id'] : null;
+        if ($moduloId) {
+            $this->modulos->buscarPorId($moduloId) ?? throw new DomainException('Módulo inválido.');
+        }
+        $padraoId = isset($d['padrao_id']) ? (int) $d['padrao_id'] : ($this->padroes->listar()[0] ?? null)?->id();
+
+        $backlog = Backlog::solicitar(
+            (string) ($d['titulo'] ?? ''), $moduloId, $padraoId, (string) ($d['orientacoes'] ?? ''),
+            array_map('intval', (array) ($d['documento_ids'] ?? [])), array_map('intval', (array) ($d['regra_ids'] ?? [])),
+            "Backlog gerado externamente ({$modelo}).",
+        );
+        $texto = json_encode(['epicos' => $epicos], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        $this->aplicarResposta($backlog, $texto, $modelo);
+
+        return $this->backlogs->salvar($backlog)->toArray();
+    }
+
     /** Resposta colada manualmente (gerada no Claude com o prompt copiado). */
     public function importarResposta(int $id, string $texto): array
     {

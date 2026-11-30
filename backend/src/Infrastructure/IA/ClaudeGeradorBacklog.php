@@ -7,6 +7,7 @@ use Src\Application\Backlog\Ports\AnexoIA;
 use Src\Application\Backlog\Ports\GeradorBacklogInterface;
 use Src\Application\Backlog\Ports\RespostaIA;
 use Src\Domain\Shared\Exceptions\DomainException;
+use Src\Infrastructure\Documentos\ExtratorTexto;
 
 /**
  * Gera o backlog pela Messages API do Claude.
@@ -17,8 +18,6 @@ final class ClaudeGeradorBacklog implements GeradorBacklogInterface
     private const URL = 'https://api.anthropic.com/v1/messages';
 
     private const IMAGENS = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-
-    private const TEXTO_EXT = ['txt', 'md', 'csv', 'json', 'xml', 'html', 'htm', 'yml', 'yaml', 'sql', 'log', 'feature'];
 
     public function __construct(
         private readonly ?string $apiKey,
@@ -80,42 +79,15 @@ final class ClaudeGeradorBacklog implements GeradorBacklogInterface
         if (in_array($anexo->mimeType, self::IMAGENS, true)) {
             return ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $anexo->mimeType, 'data' => base64_encode($anexo->conteudo)]];
         }
-        if ($ext === 'docx' && ($texto = $this->textoDocx($anexo->conteudo))) {
-            return $this->documento(['type' => 'text', 'media_type' => 'text/plain', 'data' => $texto], $anexo->nome);
-        }
-        if (in_array($ext, self::TEXTO_EXT, true) || str_starts_with($anexo->mimeType, 'text/')) {
-            $texto = mb_check_encoding($anexo->conteudo, 'UTF-8') ? $anexo->conteudo : mb_convert_encoding($anexo->conteudo, 'UTF-8', 'ISO-8859-1');
+        $texto = ExtratorTexto::extrair($anexo->conteudo, $anexo->nome, $anexo->mimeType);
 
-            return $this->documento(['type' => 'text', 'media_type' => 'text/plain', 'data' => $texto], $anexo->nome);
-        }
-
-        return null;
+        return $texto !== null
+            ? $this->documento(['type' => 'text', 'media_type' => 'text/plain', 'data' => $texto], $anexo->nome)
+            : null;
     }
 
     private function documento(array $source, string $nome): array
     {
         return ['type' => 'document', 'source' => $source, 'title' => $nome];
-    }
-
-    private function textoDocx(string $bytes): ?string
-    {
-        if (! class_exists(\ZipArchive::class)) {
-            return null;
-        }
-        $tmp = tempnam(sys_get_temp_dir(), 'docx');
-        file_put_contents($tmp, $bytes);
-        try {
-            $zip = new \ZipArchive();
-            if ($zip->open($tmp) !== true) {
-                return null;
-            }
-            $xml = $zip->getFromName('word/document.xml') ?: '';
-            $zip->close();
-            $xml = preg_replace(['#</w:p>#', '#<w:tab/>#', '#<w:br/>#'], ["\n", "\t", "\n"], $xml);
-
-            return trim(html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8')) ?: null;
-        } finally {
-            @unlink($tmp);
-        }
     }
 }

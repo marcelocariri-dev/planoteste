@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    // servidor MCP exposto em /api/mcp (vazio = sem token, uso local)
+    'mcp' => [
+        'token' => env('MCP_TOKEN', ''),
+        'origens' => env('MCP_ORIGENS_PERMITIDAS', ''),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),

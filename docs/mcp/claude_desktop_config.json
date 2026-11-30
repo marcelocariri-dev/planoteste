@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "plano-teste": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8090/api/mcp", "--allow-http"]
+    }
+  }
+}

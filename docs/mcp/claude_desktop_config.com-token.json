@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "plano-teste": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8090/api/mcp", "--allow-http", "--header", "Authorization:${MCP_AUTH}"],
+      "env": {
+        "MCP_AUTH": "Bearer COLE_AQUI_O_MCP_TOKEN"
+      }
+    }
+  }
+}

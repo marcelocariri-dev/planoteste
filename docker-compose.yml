@@ -41,6 +41,8 @@ services:
       # Gerador de backlog (API do Claude) - configure no .env da raiz
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      # Servidor MCP do sistema para o Claude (/api/mcp). Vazio = sem token (uso local)
+      MCP_TOKEN: ${MCP_TOKEN:-}
     volumes:
       - ./backend:/var/www/html
       - plano-teste-composer:/root/.composer/cache

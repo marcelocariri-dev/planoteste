@@ -77,3 +77,8 @@ Route::delete('/mcp/conexoes/{id}', [IntegracaoMcpController::class, 'destroy'])
 Route::post('/mcp/conexoes/{id}/testar', [IntegracaoMcpController::class, 'testar'])->whereNumber('id');
 Route::post('/mcp/conexoes/{id}/casos', [IntegracaoMcpController::class, 'buscarCasos'])->whereNumber('id');
 Route::post('/mcp/conexoes/{id}/importar', [IntegracaoMcpController::class, 'importar'])->whereNumber('id');
+
+// ---------------- Servidor MCP (Claude Desktop / Claude Code -> este sistema)
+Route::post('/mcp', [Src\Interfaces\Mcp\McpController::class, 'post']);
+Route::get('/mcp', [Src\Interfaces\Mcp\McpController::class, 'get']);
+Route::delete('/mcp', [Src\Interfaces\Mcp\McpController::class, 'delete']);
