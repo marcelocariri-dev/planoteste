@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { renderizarRegra } from '../../lib/markdown';
 import type { AnaliseRegra, TipoMarcador } from '../../types';
-import { ICONE_MARCADOR } from '../RegraBadges';
+import { IconeMarcador } from '../RegraBadges';
 
 interface Props {
   valor: string;
@@ -160,7 +160,7 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
               <span className="muted pequeno">Marcar como:</span>
               {TAGS.map((t) => (
                 <button type="button" key={t.tipo} className={`tag-${t.tipo}`} title={t.dica} onClick={() => marcar(t.tipo)}>
-                  {ICONE_MARCADOR[t.tipo]} {t.rotulo}
+                  <IconeMarcador tipo={t.tipo} /> {t.rotulo}
                 </button>
               ))}
             </div>
@@ -204,7 +204,7 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
             <ul className="lista-marcadores">
               {analise.marcadores.map((m, i) => (
                 <li key={i} className={`tag-${m.tipo}`} onClick={() => irParaLinha(m.linha)} title={`Ir para a linha ${m.linha}`}>
-                  <span>{ICONE_MARCADOR[m.tipo]}</span>
+                  <span style={{ color: 'var(--tag)' }}><IconeMarcador tipo={m.tipo} /></span>
                   <span className="titulo-marcador">{m.titulo || m.tipo_rotulo}</span>
                 </li>
               ))}

@@ -31,6 +31,7 @@ export interface Plano {
 export interface Caso {
   id: number;
   plano_id: number;
+  modulo_id: number | null;
   titulo: string;
   pre_condicoes: string | null;
   passos: string;
@@ -60,7 +61,7 @@ export interface Execucao {
 }
 
 export type PlanoInput = Pick<Plano, 'nome' | 'descricao' | 'projeto' | 'versao' | 'responsavel'>;
-export type CasoInput = Pick<Caso, 'titulo' | 'pre_condicoes' | 'passos' | 'resultado_esperado' | 'prioridade'>;
+export type CasoInput = Pick<Caso, 'titulo' | 'pre_condicoes' | 'passos' | 'resultado_esperado' | 'prioridade' | 'modulo_id'>;
 export interface ExecucaoInput {
   resultado: Resultado;
   observacao: string | null;

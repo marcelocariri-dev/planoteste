@@ -1,3 +1,4 @@
+import { Archive, Boxes, ClipboardList, FileCheck2, Plug, SquareCheck, SquareKanban, type LucideIcon } from 'lucide-react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { BacklogDetalhePage } from './pages/BacklogDetalhePage';
 import { BacklogNovoPage } from './pages/BacklogNovoPage';
@@ -10,18 +11,18 @@ import { PlanosPage } from './pages/PlanosPage';
 import { RegraPage } from './pages/RegraPage';
 import { RegrasPage } from './pages/RegrasPage';
 
-const MENU = [
-  { secao: 'Qualidade', itens: [{ to: '/', rotulo: 'Planos de teste', icone: '▣', fim: true }] },
+const MENU: { secao: string; itens: { to: string; rotulo: string; icone: LucideIcon; fim?: boolean }[] }[] = [
+  { secao: 'Qualidade', itens: [{ to: '/', rotulo: 'Planos de teste', icone: ClipboardList, fim: true }] },
   {
     secao: 'Produto (PM | PO)',
     itens: [
-      { to: '/regras', rotulo: 'Validação de regras', icone: '✎' },
-      { to: '/backlog', rotulo: 'Product backlog', icone: '☰' },
+      { to: '/regras', rotulo: 'Validação de regras', icone: FileCheck2 },
+      { to: '/backlog', rotulo: 'Product backlog', icone: SquareKanban },
     ],
   },
-  { secao: 'Documentos', itens: [{ to: '/cofre', rotulo: 'Cofre de documentos', icone: '🗄' }] },
-  { secao: 'Integrações', itens: [{ to: '/integracao-mcp', rotulo: 'Integração MCP', icone: '⇄' }] },
-  { secao: 'Configuração', itens: [{ to: '/modulos', rotulo: 'Módulos', icone: '◈' }] },
+  { secao: 'Documentos', itens: [{ to: '/cofre', rotulo: 'Cofre de documentos', icone: Archive }] },
+  { secao: 'Integrações', itens: [{ to: '/integracao-mcp', rotulo: 'Integração MCP', icone: Plug }] },
+  { secao: 'Configuração', itens: [{ to: '/modulos', rotulo: 'Módulos', icone: Boxes }] },
 ];
 
 export function App() {
@@ -29,17 +30,20 @@ export function App() {
     <BrowserRouter>
       <div className="layout">
         <aside className="sidebar">
-          <Link to="/" className="marca">▣ Plano de Teste</Link>
+          <Link to="/" className="marca">
+            <span className="marca-icone"><SquareCheck size={18} strokeWidth={2.4} /></span>
+            Plano de Teste
+          </Link>
           {MENU.map((g) => (
-            <div key={g.secao} className="menu-grupo">
+            <nav key={g.secao} className="menu-grupo">
               <span className="menu-secao">{g.secao}</span>
               {g.itens.map((i) => (
-                <NavLink key={i.to} to={i.to} end={'fim' in i} className={({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`}>
-                  <span className="menu-icone">{i.icone}</span>
+                <NavLink key={i.to} to={i.to} end={i.fim} className={({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`}>
+                  <span className="menu-icone"><i.icone size={18} /></span>
                   {i.rotulo}
                 </NavLink>
               ))}
-            </div>
+            </nav>
           ))}
         </aside>
         <main className="conteudo">
@@ -54,7 +58,7 @@ export function App() {
             <Route path="/backlog/:id" element={<BacklogDetalhePage />} />
             <Route path="/integracao-mcp" element={<IntegracaoMcpPage />} />
             <Route path="/modulos" element={<ModulosPage />} />
-            <Route path="*" element={<p>Página não encontrada. <Link to="/">Voltar</Link></p>} />
+            <Route path="*" element={<p>Página não encontrada. <Link to="/" className="link">Voltar</Link></p>} />
           </Routes>
         </main>
       </div>

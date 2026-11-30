@@ -1,3 +1,4 @@
+import { Check, CircleHelp, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { mensagemErro } from '../../api/client';
@@ -23,7 +24,7 @@ export function CasosRegra({ regra, alteracoesPendentes }: { regra: Regra; alter
     return (
       <div className="vazio">
         <p>Nenhum trecho marcado como <strong>Caso</strong>.</p>
-        <p className="pequeno">No editor, selecione o trecho que descreve um cenário e clique em <strong>🧪 Caso</strong>.</p>
+        <p className="pequeno">No editor, selecione o trecho que descreve um cenário e clique em <strong>Caso</strong>.</p>
       </div>
     );
   }
@@ -196,8 +197,8 @@ function CartaoValidacao({ regra, v, onAtualizado }: { regra: Regra; v: Validaca
           <textarea rows={3} placeholder="Parecer (obrigatório para reprovar)" value={parecer} onChange={(e) => setParecer(e.target.value)} />
           {erro && <div className="alerta erro">{erro}</div>}
           <div className="form-acoes">
-            <button className="btn btn-perigo" onClick={() => decidir('reprovado')}>✗ Reprovar</button>
-            <button className="btn btn-sucesso" onClick={() => decidir('aprovado')}>✓ Aprovar</button>
+            <button className="btn btn-perigo" onClick={() => decidir('reprovado')}><X size={16} /> Reprovar</button>
+            <button className="btn btn-sucesso" onClick={() => decidir('aprovado')}><Check size={16} /> Aprovar</button>
           </div>
         </div>
       )}
@@ -218,7 +219,7 @@ export function ValidacaoRegra({ regra, onAtualizado }: { regra: Regra; onAtuali
       </div>
       {duvidas.length > 0 && (
         <div className="painel" style={{ marginTop: 16 }}>
-          <h3>❓ Dúvidas em aberto no documento ({duvidas.length})</h3>
+          <h3 className="linha-inline"><CircleHelp size={18} color="#f472b6" /> Dúvidas em aberto no documento ({duvidas.length})</h3>
           <ul className="lista-simples">
             {duvidas.map((d, i) => <li key={i}><b>{d.titulo}</b>{d.conteudo && d.conteudo !== d.titulo && <p className="pre pequeno muted">{d.conteudo}</p>}</li>)}
           </ul>

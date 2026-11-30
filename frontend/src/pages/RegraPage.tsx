@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { mensagemErro } from '../api/client';
@@ -97,7 +98,7 @@ export function RegraPage() {
 
   return (
     <>
-      <Link to="/regras" className="voltar">← Regras de negócio</Link>
+      <Link to="/regras" className="voltar"><ArrowLeft size={16} /> Regras de negócio</Link>
 
       <div className="topo-pagina">
         <div className="cabecalho-regra">

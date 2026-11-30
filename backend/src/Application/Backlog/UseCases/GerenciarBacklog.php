@@ -189,6 +189,7 @@ final class GerenciarBacklog
             fn (CasoExtraido $c) => "backlog:{$backlog->id()}:{$c->idExterno}",
             $planoId,
             ['nome' => "Backlog: {$backlog->titulo()}", 'projeto' => $modulo?->nome(), 'descricao' => "Gerado do product backlog #{$backlog->id()}."],
+            $backlog->moduloId(),
         );
     }
 

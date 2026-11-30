@@ -2,7 +2,8 @@
 
 Sistema de QA e produto:
 
-- **Planos de teste** – casos, execuções (passou / falhou / bloqueado) e resumo de progresso.
+- **Planos de teste** – painel com indicadores e gráficos (rosca de resultados, progresso por plano e por prioridade),
+  casos com prioridade e módulo, execuções (passou / falhou / bloqueado).
 - **Validação de regras de negócio (PM | PO)** – documento por módulo (melhoria ou novo módulo) com editor
   markdown, **tags que separam o texto em casos de teste**, anexos, aprovação de PM e PO e histórico de versões.
 - **Cofre de documentos e normas técnicas** – arquivos por categoria, departamentalizados pela tag do módulo.

@@ -1,3 +1,4 @@
+import { Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 interface Props {
@@ -23,7 +24,8 @@ export function AreaUpload({ onArquivos, desabilitado, texto }: Props) {
         if (!desabilitado && e.dataTransfer.files.length) onArquivos(Array.from(e.dataTransfer.files));
       }}
     >
-      <strong>⇪ {texto ?? 'Arraste arquivos aqui ou clique para escolher'}</strong>
+      <Upload size={22} color="var(--primaria-texto)" />
+      <strong>{texto ?? 'Arraste arquivos aqui ou clique para escolher'}</strong>
       <small className="muted">PDF, Word, planilhas, imagens, textos… até 25 MB cada</small>
       <input
         ref={input}

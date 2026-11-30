@@ -25,6 +25,7 @@ final class CasoTeste
         private int $ordem,
         private OrigemCaso $origem = OrigemCaso::MANUAL,
         private ?string $referencia = null,
+        private ?int $moduloId = null,
     ) {
         $this->validar();
     }
@@ -39,9 +40,10 @@ final class CasoTeste
         int $ordem = 0,
         OrigemCaso $origem = OrigemCaso::MANUAL,
         ?string $referencia = null,
+        ?int $moduloId = null,
     ): self {
         return new self(null, $planoId, trim($titulo), $preCondicoes, trim($passos), trim($resultadoEsperado), $prioridade, $ordem,
-            $origem, $referencia !== null ? mb_substr(trim($referencia), 0, 150) : null);
+            $origem, $referencia !== null ? mb_substr(trim($referencia), 0, 150) : null, $moduloId);
     }
 
     public static function restaurar(
@@ -55,8 +57,9 @@ final class CasoTeste
         int $ordem,
         OrigemCaso $origem = OrigemCaso::MANUAL,
         ?string $referencia = null,
+        ?int $moduloId = null,
     ): self {
-        return new self($id, $planoId, $titulo, $preCondicoes, $passos, $resultadoEsperado, $prioridade, $ordem, $origem, $referencia);
+        return new self($id, $planoId, $titulo, $preCondicoes, $passos, $resultadoEsperado, $prioridade, $ordem, $origem, $referencia, $moduloId);
     }
 
     public function atualizar(
@@ -66,6 +69,7 @@ final class CasoTeste
         Prioridade $prioridade,
         ?string $preCondicoes,
         int $ordem,
+        ?int $moduloId = null,
     ): void {
         $this->titulo = trim($titulo);
         $this->passos = trim($passos);
@@ -73,6 +77,7 @@ final class CasoTeste
         $this->prioridade = $prioridade;
         $this->preCondicoes = $preCondicoes;
         $this->ordem = $ordem;
+        $this->moduloId = $moduloId;
         $this->validar();
     }
 
@@ -116,6 +121,7 @@ final class CasoTeste
     public function ordem(): int { return $this->ordem; }
     public function resultadoAtual(): ?ResultadoExecucao { return $this->resultadoAtual; }
     public function origem(): OrigemCaso { return $this->origem; }
+    public function moduloId(): ?int { return $this->moduloId; }
     /** Identificador na origem: id do caso no sistema oficial (MCP), "regra:3:v2", "backlog:5:US-01"... */
     public function referencia(): ?string { return $this->referencia; }
 
@@ -124,6 +130,7 @@ final class CasoTeste
         return [
             'id' => $this->id,
             'plano_id' => $this->planoId,
+            'modulo_id' => $this->moduloId,
             'titulo' => $this->titulo,
             'pre_condicoes' => $this->preCondicoes,
             'passos' => $this->passos,

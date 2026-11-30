@@ -29,6 +29,7 @@ final class AtualizarCasoTeste
             $dados->prioridade,
             $dados->preCondicoes,
             $dados->ordem ?? $caso->ordem(),
+            $dados->moduloId,
         );
 
         return $this->casos->salvar($caso)->toArray();

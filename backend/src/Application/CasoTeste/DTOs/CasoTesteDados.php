@@ -13,6 +13,7 @@ final class CasoTesteDados
         public readonly Prioridade $prioridade = Prioridade::MEDIA,
         public readonly ?string $preCondicoes = null,
         public readonly ?int $ordem = null,
+        public readonly ?int $moduloId = null,
     ) {
     }
 
@@ -25,6 +26,7 @@ final class CasoTesteDados
             prioridade: Prioridade::tryFrom((string) ($dados['prioridade'] ?? '')) ?? Prioridade::MEDIA,
             preCondicoes: $dados['pre_condicoes'] ?? null,
             ordem: isset($dados['ordem']) ? (int) $dados['ordem'] : null,
+            moduloId: ! empty($dados['modulo_id']) ? (int) $dados['modulo_id'] : null,
         );
     }
 }

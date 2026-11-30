@@ -1,3 +1,4 @@
+import { CircleCheck, CircleHelp, FlaskConical, ScrollText, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ContagemMarcadores, Decisao, StatusRegra, TipoMarcador } from '../types';
 import { ROTULO_MARCADOR } from '../lib/markdown';
 
@@ -18,13 +19,18 @@ export const DecisaoBadge = ({ papel, decisao }: { papel: string; decisao: Decis
   </span>
 );
 
-export const ICONE_MARCADOR: Record<TipoMarcador, string> = { caso: '🧪', regra: '📏', criterio: '✅', excecao: '⚠', duvida: '❓' };
+const ICONES: Record<TipoMarcador, LucideIcon> = { caso: FlaskConical, regra: ScrollText, criterio: CircleCheck, excecao: TriangleAlert, duvida: CircleHelp };
+
+export const IconeMarcador = ({ tipo, tamanho = 14 }: { tipo: TipoMarcador; tamanho?: number }) => {
+  const Icone = ICONES[tipo];
+  return <Icone size={tamanho} style={{ flexShrink: 0, verticalAlign: '-2px' }} />;
+};
 
 export const ContagemTags = ({ c }: { c: ContagemMarcadores }) => (
   <span className="contagem-tags">
     {(Object.keys(c) as TipoMarcador[]).filter((t) => c[t] > 0).map((t) => (
       <span key={t} className={`chip-tag tag-${t}`} title={ROTULO_MARCADOR[t]}>
-        {ICONE_MARCADOR[t]} {c[t]}
+        <IconeMarcador tipo={t} tamanho={12} /> {c[t]}
       </span>
     ))}
   </span>

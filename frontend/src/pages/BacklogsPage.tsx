@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { backlogApi, moduloApi } from '../api/produtoApi';
@@ -27,7 +28,7 @@ export function BacklogsPage() {
           <h1>Product backlog</h1>
           <p className="muted">Gera épicos, histórias e critérios de aceite a partir das orientações, regras validadas e documentos do cofre.</p>
         </div>
-        <Link to="/backlog/novo" className="btn btn-primario">+ Gerar backlog</Link>
+        <Link to="/backlog/novo" className="btn btn-primario"><Plus size={16} /> Gerar backlog</Link>
       </div>
 
       {ia === false && (

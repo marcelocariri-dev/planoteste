@@ -183,6 +183,7 @@ final class GerenciarRegras
                 'versao' => "regra v{$regra->versao()}",
                 'descricao' => "Gerado a partir da regra de negócio #{$regra->id()} ({$regra->status()->rotulo()}).",
             ],
+            $regra->moduloId(),
         );
     }
 

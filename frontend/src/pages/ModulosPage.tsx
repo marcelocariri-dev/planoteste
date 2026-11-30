@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { mensagemErro } from '../api/client';
 import { moduloApi } from '../api/produtoApi';
@@ -67,7 +68,7 @@ export function ModulosPage() {
           <h1>Módulos</h1>
           <p className="muted">A tag do módulo departamentaliza as regras de negócio e os documentos do cofre.</p>
         </div>
-        <button className="btn btn-primario" onClick={() => setEditando('novo')}>+ Novo módulo</button>
+        <button className="btn btn-primario" onClick={() => setEditando('novo')}><Plus size={16} /> Novo módulo</button>
       </div>
       {erro && <div className="alerta erro">{erro}</div>}
 

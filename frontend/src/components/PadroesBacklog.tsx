@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { mensagemErro } from '../api/client';
 import { backlogApi } from '../api/produtoApi';
@@ -36,7 +37,7 @@ export function PadroesBacklog({ padroes, onAlterado }: { padroes: PadraoBacklog
         {padroes.map((p) => (
           <li key={p.id} className={sel?.id === p.id ? 'ativa' : ''} onClick={() => escolher(p)}>{p.nome}</li>
         ))}
-        <li className={!sel ? 'ativa' : ''} onClick={() => escolher(null)}>+ Novo padrão</li>
+        <li className={!sel ? 'ativa' : ''} onClick={() => escolher(null)}><Plus size={16} /> Novo padrão</li>
       </ul>
       <div className="form">
         {erro && <div className="alerta erro">{erro}</div>}

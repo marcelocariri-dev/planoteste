@@ -43,6 +43,7 @@ final class EloquentCasoTesteRepository implements CasoTesteRepositoryInterface
 
         $model->fill([
             'plano_id' => $caso->planoId(),
+            'modulo_id' => $caso->moduloId(),
             'titulo' => $caso->titulo(),
             'pre_condicoes' => $caso->preCondicoes(),
             'passos' => $caso->passos(),
@@ -74,6 +75,7 @@ final class EloquentCasoTesteRepository implements CasoTesteRepositoryInterface
             ordem: (int) $m->ordem,
             origem: OrigemCaso::tryFrom((string) $m->origem) ?? OrigemCaso::MANUAL,
             referencia: $m->referencia,
+            moduloId: $m->modulo_id,
         );
     }
 }

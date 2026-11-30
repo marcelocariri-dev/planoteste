@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { mensagemErro } from '../api/client';
 import { mcpApi, type ConexaoMcpInput } from '../api/produtoApi';
@@ -103,7 +104,7 @@ export function IntegracaoMcpPage() {
           <h1>Integração MCP</h1>
           <p className="muted">Conecte ao servidor MCP oficial da empresa para consumir os casos de teste e levá-los para os planos.</p>
         </div>
-        <button className="btn btn-primario" onClick={() => setModal('nova')}>+ Nova conexão</button>
+        <button className="btn btn-primario" onClick={() => setModal('nova')}><Plus size={16} /> Nova conexão</button>
       </div>
 
       {conexoes.length === 0 ? (

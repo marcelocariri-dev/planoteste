@@ -75,6 +75,7 @@ class RegraNegocioApiTest extends TestCase
             ->assertJsonPath('data.nome', 'Regra: Desconto')
             ->assertJsonPath('data.projeto', 'Ponto de Venda')
             ->assertJsonPath('data.casos.0.origem', 'regra')
+            ->assertJsonPath('data.casos.0.modulo_id', 1)
             ->assertJsonPath('data.casos.0.prioridade', 'alta');
 
         $this->postJson("/api/regras/{$id}/gerar-plano", ['plano_id' => $planoId])->assertCreated()

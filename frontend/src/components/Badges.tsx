@@ -11,7 +11,7 @@ export const StatusBadge = ({ status }: { status: StatusPlano }) => (
 );
 
 export const ResultadoBadge = ({ resultado }: { resultado: ResultadoAtual }) => (
-  <span className={`badge resultado-${resultado}`}>{ROTULO_RESULTADO[resultado]}</span>
+  <span className={`badge resultado-${resultado}`}><i className="ponto" />{ROTULO_RESULTADO[resultado]}</span>
 );
 
 export const PrioridadeBadge = ({ prioridade }: { prioridade: Prioridade }) => (

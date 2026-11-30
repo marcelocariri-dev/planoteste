@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { mensagemErro } from '../api/client';
@@ -72,7 +73,7 @@ export function BacklogDetalhePage() {
 
   return (
     <>
-      <Link to="/backlog" className="voltar">← Product backlog</Link>
+      <Link to="/backlog" className="voltar"><ArrowLeft size={16} /> Product backlog</Link>
       <div className="topo-pagina">
         <div>
           <div className="linha-inline"><h1>{b.titulo}</h1><StatusBacklogBadge status={b.status} rotulo={b.status_rotulo} /></div>
@@ -144,7 +145,7 @@ export function BacklogDetalhePage() {
                     <ul className="criterios">{h.criterios_aceite.map((c, i) => <li key={i}>{c}</li>)}</ul>
                   </>
                 )}
-                {h.observacoes && <p className="observacao pequeno">💬 {h.observacoes}</p>}
+                {h.observacoes && <p className="observacao pequeno">{h.observacoes}</p>}
               </article>
             ))}
           </div>

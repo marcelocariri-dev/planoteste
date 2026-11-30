@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { moduloApi, regraApi } from '../api/produtoApi';
@@ -75,7 +76,7 @@ export function RegrasPage() {
           <h1>Validação de regras de negócio</h1>
           <p className="muted">Documentos de melhorias e novos módulos, validados por PM e PO.</p>
         </div>
-        <button className="btn btn-primario" onClick={() => setNova(true)}>+ Nova regra</button>
+        <button className="btn btn-primario" onClick={() => setNova(true)}><Plus size={16} /> Nova regra</button>
       </div>
 
       <div className="filtros filtros-4">

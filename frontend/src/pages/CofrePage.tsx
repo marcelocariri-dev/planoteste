@@ -1,3 +1,4 @@
+import { File, FileArchive, FileCode, FileImage, FileSpreadsheet, FileText, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { mensagemErro } from '../api/client';
@@ -9,9 +10,16 @@ import { ModuloBadge } from '../components/ModuloBadge';
 import { formatarBytes, formatarData } from '../lib/util';
 import type { Categoria, Documento, Modulo } from '../types';
 
-const ICONE_EXT: Record<string, string> = {
-  pdf: '📕', doc: '📘', docx: '📘', xls: '📗', xlsx: '📗', csv: '📗', ppt: '📙', pptx: '📙',
-  png: '🖼', jpg: '🖼', jpeg: '🖼', gif: '🖼', webp: '🖼', zip: '🗜', txt: '📄', md: '📄', xml: '📄', json: '📄',
+const ICONE_EXT: Record<string, LucideIcon> = {
+  pdf: FileText, doc: FileText, docx: FileText, txt: FileText, md: FileText,
+  xls: FileSpreadsheet, xlsx: FileSpreadsheet, csv: FileSpreadsheet,
+  png: FileImage, jpg: FileImage, jpeg: FileImage, gif: FileImage, webp: FileImage,
+  zip: FileArchive, xml: FileCode, json: FileCode,
+};
+
+const IconeArquivo = ({ ext }: { ext: string }) => {
+  const Icone = ICONE_EXT[ext] ?? File;
+  return <span className="icone-arquivo"><Icone size={18} /></span>;
 };
 
 type FiltroModulo = number | 'todos' | 'sem';
@@ -210,7 +218,7 @@ export function CofrePage() {
         </div>
         <div className="acoes">
           <button className="btn" onClick={() => setModal('categorias')}>Categorias</button>
-          <button className="btn btn-primario" onClick={() => setModal('enviar')}>⇪ Enviar documentos</button>
+          <button className="btn btn-primario" onClick={() => setModal('enviar')}><Upload size={16} /> Enviar documentos</button>
         </div>
       </div>
 
@@ -255,7 +263,7 @@ export function CofrePage() {
                     <tr key={d.id}>
                       <td>
                         <div className="linha-inline">
-                          <span className="icone-arquivo">{ICONE_EXT[d.arquivo.extensao] ?? '📄'}</span>
+                          <IconeArquivo ext={d.arquivo.extensao} />
                           <div>
                             <strong>{d.titulo}</strong>
                             <div className="muted pequeno">{d.arquivo.nome_original} · {formatarBytes(d.arquivo.tamanho)}{d.enviado_por && ` · ${d.enviado_por}`}</div>
@@ -277,7 +285,7 @@ export function CofrePage() {
                           onClick={() => window.confirm(`Excluir "${d.titulo}" do cofre? O arquivo será apagado.`) &&
                             cofreApi.excluir(d.id).then(recarregarTudo).catch((e) => setErro(mensagemErro(e)))}
                         >
-                          ×
+                          <Trash2 size={14} />
                         </button>
                       </td>
                     </tr>

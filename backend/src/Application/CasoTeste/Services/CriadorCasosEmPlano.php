@@ -29,15 +29,16 @@ final class CriadorCasosEmPlano
      * @param CasoExtraido[] $candidatos
      * @param callable(CasoExtraido, int): ?string $referencia  gera a referência de rastreio de cada caso
      * @param array{nome: string, projeto?: ?string, versao?: ?string, descricao?: ?string}|null $novoPlano
+     * @param ?int $moduloId  módulo atribuído aos casos criados
      * @return array{plano_id: int, criados: int, ignorados: int}
      */
-    public function executar(array $candidatos, OrigemCaso $origem, callable $referencia, ?int $planoId, ?array $novoPlano): array
+    public function executar(array $candidatos, OrigemCaso $origem, callable $referencia, ?int $planoId, ?array $novoPlano, ?int $moduloId = null): array
     {
         if ($candidatos === []) {
             throw new DomainException('Nenhum caso de teste para importar.');
         }
 
-        return $this->transacao->executar(function () use ($candidatos, $origem, $referencia, $planoId, $novoPlano) {
+        return $this->transacao->executar(function () use ($candidatos, $origem, $referencia, $planoId, $novoPlano, $moduloId) {
             $plano = $planoId
                 ? ($this->planos->buscarPorId($planoId) ?? throw EntidadeNaoEncontradaException::para('Plano de teste', $planoId))
                 : $this->planos->salvar(PlanoTeste::criar(
@@ -71,6 +72,7 @@ final class CriadorCasosEmPlano
                     ordem: $ordem++,
                     origem: $origem,
                     referencia: $ref,
+                    moduloId: $moduloId,
                 ));
                 $existentes[$ref] = true;
                 $criados++;

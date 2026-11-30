@@ -1,3 +1,4 @@
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { backlogApi, cofreApi, moduloApi, regraApi } from '../api/produtoApi';
@@ -50,7 +51,7 @@ export function BacklogNovoPage() {
 
   return (
     <>
-      <Link to="/backlog" className="voltar">← Product backlog</Link>
+      <Link to="/backlog" className="voltar"><ArrowLeft size={16} /> Product backlog</Link>
       <div className="topo-pagina">
         <div>
           <h1>Gerar product backlog</h1>
@@ -92,7 +93,7 @@ export function BacklogNovoPage() {
           </Campo>
           <footer className="form-acoes">
             <button className="btn btn-primario" disabled={salvando} onClick={gerar}>
-              {salvando ? (ia ? 'Gerando com o Claude… aguarde' : 'Montando prompt…') : ia ? '✨ Gerar backlog' : 'Montar prompt'}
+              {salvando ? (ia ? 'Gerando com o Claude… aguarde' : 'Montando prompt…') : ia ? <><Sparkles size={16} /> Gerar backlog</> : 'Montar prompt'}
             </button>
           </footer>
         </div>
