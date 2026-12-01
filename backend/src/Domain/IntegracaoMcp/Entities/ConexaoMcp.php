@@ -24,6 +24,7 @@ final class ConexaoMcp
         private ?DateTimeImmutable $ultimoTesteEm = null,
         private ?bool $ultimoTesteOk = null,
         private ?string $ultimoTesteMensagem = null,
+        private ?array $oauth = null,
     ) {
         $this->validar();
     }
@@ -37,10 +38,10 @@ final class ConexaoMcp
 
     public static function restaurar(
         int $id, string $nome, string $url, ?string $token, array $cabecalhos, ?string $ferramentaCasos, array $argumentosPadrao,
-        bool $ativo, ?DateTimeImmutable $ultimoTesteEm, ?bool $ultimoTesteOk, ?string $ultimoTesteMensagem,
+        bool $ativo, ?DateTimeImmutable $ultimoTesteEm, ?bool $ultimoTesteOk, ?string $ultimoTesteMensagem, ?array $oauth = null,
     ): self {
         return new self($id, $nome, $url, $token, $cabecalhos, $ferramentaCasos, $argumentosPadrao, $ativo,
-            $ultimoTesteEm, $ultimoTesteOk, $ultimoTesteMensagem);
+            $ultimoTesteEm, $ultimoTesteOk, $ultimoTesteMensagem, $oauth);
     }
 
     /** $token null = mantém o atual; string vazia = remove. */
@@ -88,6 +89,13 @@ final class ConexaoMcp
         }
     }
 
+    /** Dados OAuth 2.1 (client_id, tokens). Null = conexão sem login OAuth. */
+    public function oauth(): ?array { return $this->oauth; }
+
+    public function definirOauth(?array $oauth): void { $this->oauth = $oauth; }
+
+    public function oauthConectado(): bool { return ! empty($this->oauth['access_token']); }
+
     public function definirId(int $id): void { $this->id ??= $id; }
     public function id(): ?int { return $this->id; }
     public function nome(): string { return $this->nome; }
@@ -109,6 +117,12 @@ final class ConexaoMcp
             'nome' => $this->nome,
             'url' => $this->url,
             'possui_token' => $this->token !== null,
+            'oauth' => [
+                'conectado' => $this->oauthConectado(),
+                'client_id' => $this->oauth['client_id'] ?? null,
+                'escopo' => $this->oauth['scope'] ?? null,
+                'expira_em' => $this->oauth['expires_at'] ?? null,
+            ],
             'cabecalhos' => array_map(fn () => '••••', $this->cabecalhos),
             'ferramenta_casos' => $this->ferramentaCasos,
             'argumentos_padrao' => (object) $this->argumentosPadrao,

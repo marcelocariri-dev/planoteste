@@ -109,7 +109,7 @@ class IntegracaoMcpApiTest extends TestCase
         $id = $this->criarConexao();
 
         $this->postJson("/api/mcp/conexoes/{$id}/testar")->assertUnprocessable()
-            ->assertJsonPath('message', 'Falha ao conectar no servidor MCP: acesso negado (HTTP 401). Verifique o token/cabeçalhos.');
+            ->assertJsonPath('message', 'Falha ao conectar no servidor MCP: acesso negado (HTTP 401). Verifique o token/cabeçalhos ou entre novamente com o login (OAuth).');
         $this->getJson('/api/mcp/conexoes')->assertJsonPath('data.0.ultimo_teste_ok', false);
     }
 }

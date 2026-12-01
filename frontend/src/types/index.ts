@@ -260,6 +260,7 @@ export interface ConexaoMcp {
   nome: string;
   url: string;
   possui_token: boolean;
+  oauth: { conectado: boolean; client_id: string | null; escopo: string | null; expira_em: string | null };
   cabecalhos: Record<string, string> | [];
   ferramenta_casos: string | null;
   argumentos_padrao: Record<string, unknown>;

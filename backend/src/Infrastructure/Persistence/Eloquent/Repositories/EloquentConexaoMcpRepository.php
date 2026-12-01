@@ -28,6 +28,7 @@ final class EloquentConexaoMcpRepository implements ConexaoMcpRepositoryInterfac
             'url' => $c->url(),
             'token' => $c->token(),
             'cabecalhos' => $c->cabecalhos(),
+            'oauth' => $c->oauth(),
             'ferramenta_casos' => $c->ferramentaCasos(),
             'argumentos_padrao' => $c->argumentosPadrao(),
             'ativo' => $c->ativo(),
@@ -48,7 +49,7 @@ final class EloquentConexaoMcpRepository implements ConexaoMcpRepositoryInterfac
     {
         return ConexaoMcp::restaurar(
             $m->id, $m->nome, $m->url, $m->token, $m->cabecalhos ?? [], $m->ferramenta_casos, $m->argumentos_padrao ?? [],
-            (bool) $m->ativo, $m->ultimo_teste_em, $m->ultimo_teste_ok, $m->ultimo_teste_mensagem,
+            (bool) $m->ativo, $m->ultimo_teste_em, $m->ultimo_teste_ok, $m->ultimo_teste_mensagem, $m->oauth,
         );
     }
 }

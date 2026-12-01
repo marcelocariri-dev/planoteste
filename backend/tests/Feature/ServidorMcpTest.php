@@ -172,6 +172,10 @@ class ServidorMcpTest extends TestCase
         $this->rpc('ping', [], ['Authorization' => 'Bearer errado'])->assertStatus(401);
         $this->rpc('ping', [], ['Authorization' => 'Bearer segredo'])->assertOk();
 
+        // token na própria URL (conectores que não enviam cabeçalhos)
+        $this->postJson('/api/mcp/t/segredo', ['jsonrpc' => '2.0', 'id' => 9, 'method' => 'ping'])->assertOk();
+        $this->postJson('/api/mcp/t/errado', ['jsonrpc' => '2.0', 'id' => 9, 'method' => 'ping'])->assertStatus(401);
+
         config(['services.mcp.token' => '']);
         $this->rpc('ping', [], ['Origin' => 'https://site-malicioso.com'])->assertStatus(403);
         $this->rpc('ping', [], ['Origin' => 'http://localhost:5180'])->assertOk();

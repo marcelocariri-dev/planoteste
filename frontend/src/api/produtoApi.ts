@@ -95,6 +95,9 @@ export const mcpApi = {
     request<ConexaoMcp>(id ? 'PUT' : 'POST', id ? `/mcp/conexoes/${id}` : '/mcp/conexoes', d),
   excluir: (id: number) => request<void>('DELETE', `/mcp/conexoes/${id}`),
   testar: (id: number) => request<TesteMcp>('POST', `/mcp/conexoes/${id}/testar`),
+  oauthIniciar: (id: number, d: { redirect_uri: string; client_id?: string; escopo?: string }) =>
+    request<{ url: string; redirect_uri: string }>('POST', `/mcp/conexoes/${id}/oauth/iniciar`, d),
+  oauthDesconectar: (id: number) => request<ConexaoMcp>('DELETE', `/mcp/conexoes/${id}/oauth`),
   buscarCasos: (id: number, ferramenta: string | null, argumentos: Record<string, unknown> | null) =>
     request<BuscaCasosMcp>('POST', `/mcp/conexoes/${id}/casos`, { ferramenta, ...(argumentos ? { argumentos } : {}) }),
   importar: (id: number, casos: CasoCandidato[], planoId: number | null, novoPlano: { nome: string } | null) =>

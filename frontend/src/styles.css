@@ -514,3 +514,7 @@ a.link { color: var(--primaria-texto); }
 .marcador-xml, .marcador-json { --tag: #22d3ee; --tag-fundo: rgba(34, 211, 238, .06); }
 .marcador pre.codigo { margin: 8px 0 2px; padding: 10px 12px; background: rgba(0, 0, 0, .35); border-radius: 6px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
 .marcador pre.codigo code { font: inherit; background: none; padding: 0; }
+
+.bloco-codigo { position: relative; margin: 8px 0 14px; }
+.bloco-codigo > .btn { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.codigo-pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; border-left-width: 1px; }

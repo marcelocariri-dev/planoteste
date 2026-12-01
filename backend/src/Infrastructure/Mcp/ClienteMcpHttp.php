@@ -24,7 +24,7 @@ final class ClienteMcpHttp implements ClienteMcpInterface
 
     private int $proximoId = 1;
 
-    public function __construct(private readonly int $timeout = 60)
+    public function __construct(private readonly OAuthMcp $oauth, private readonly int $timeout = 60)
     {
     }
 
@@ -111,7 +111,10 @@ final class ClienteMcpHttp implements ClienteMcpInterface
         }
 
         if ($resposta->status() === 401 || $resposta->status() === 403) {
-            throw new RuntimeException("acesso negado (HTTP {$resposta->status()}). Verifique o token/cabeçalhos.");
+            $dica = ($conexao->token() || $conexao->oauthConectado())
+                ? 'Verifique o token/cabeçalhos ou entre novamente com o login (OAuth).'
+                : 'O servidor exige autenticação: informe um token ou use "Entrar com login (OAuth)" na conexão.';
+            throw new RuntimeException("acesso negado (HTTP {$resposta->status()}). {$dica}");
         }
         if ($resposta->failed()) {
             throw new RuntimeException("HTTP {$resposta->status()} em {$metodo}: " . mb_substr($resposta->body(), 0, 300));
@@ -171,8 +174,9 @@ final class ClienteMcpHttp implements ClienteMcpInterface
     {
         $cabecalhos = ['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => $this->protocoloNegociado]
             + array_map('strval', $conexao->cabecalhos());
-        if ($conexao->token()) {
-            $cabecalhos['Authorization'] = 'Bearer ' . $conexao->token();
+        $token = $conexao->token() ?: $this->oauth->tokenValido($conexao);
+        if ($token) {
+            $cabecalhos['Authorization'] = 'Bearer ' . $token;
         }
         if ($this->sessao) {
             $cabecalhos['Mcp-Session-Id'] = $this->sessao;

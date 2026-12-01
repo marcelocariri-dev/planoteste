@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
  *   POST   /api/mcp  -> mensagem (ou lote) JSON-RPC
  *   GET    /api/mcp  -> 405 (o servidor não envia eventos por SSE)
  *   DELETE /api/mcp  -> encerra a sessão (nada a liberar)
+ * O mesmo endpoint existe em /api/mcp/t/{token} (token na URL) para clientes que não permitem cabeçalhos, como o claude.ai.
  */
 class McpController
 {
@@ -66,7 +67,9 @@ class McpController
         }
 
         $token = (string) config('services.mcp.token');
-        if ($token !== '' && ! hash_equals($token, (string) $request->bearerToken())) {
+        // token no cabeçalho (Bearer) ou na própria URL (/api/mcp/t/{token}), para conectores que não enviam cabeçalhos
+        $fornecido = (string) ($request->bearerToken() ?: $request->route('token'));
+        if ($token !== '' && ! hash_equals($token, $fornecido)) {
             return response()->json(['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32001, 'message' => 'Token MCP inválido ou ausente.']], 401)
                 ->header('WWW-Authenticate', 'Bearer');
         }

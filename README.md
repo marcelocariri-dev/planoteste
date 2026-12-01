@@ -82,6 +82,10 @@ Nova migration: `docker compose exec plano-teste-api php artisan make:migration 
 ## Usar o sistema pelo Claude (servidor MCP)
 
 O sistema expõe um servidor MCP em **`http://localhost:8090/api/mcp`** (transporte Streamable HTTP).
+> A tela **Conectar Claude** do sistema gera a configuração pronta (copiar e colar) para Claude Code, Claude Desktop,
+> claude.ai (web/celular), API da Anthropic e outros clientes. Para claude.ai o servidor também aceita o token na URL
+> (`/api/mcp/t/{MCP_TOKEN}`), já que o formulário de conectores não envia cabeçalhos; é preciso uma URL pública HTTPS (túnel).
+
 Com ele, o Claude consulta e alimenta o sistema direto pela conversa: "como está a qualidade da versão 3.8?",
 "escreva os casos da regra 4 e coloque no plano de regressão", "registre que o caso 12 falhou por timeout",
 "leia a NT 2025.001 do cofre e monte o backlog do módulo FISCAL".
@@ -191,6 +195,10 @@ na sua máquina). Requisições vindas de páginas de outros sites são recusada
 
 ### Integração MCP
 - Cadastre o servidor MCP oficial (transporte *Streamable HTTP*): URL, token Bearer e cabeçalhos (guardados **criptografados**).
+- **Login OAuth (ex.: Brainiac):** servidores que respondem `401` mesmo com token usam OAuth 2.1. Na conexão, use
+  **Entrar com login (OAuth)**: o sistema descobre os endpoints (`/.well-known/oauth-protected-resource`), abre o login do
+  servidor (authorization code + PKCE S256), guarda os tokens criptografados e renova com o refresh token. Se o servidor não
+  tiver registro automático de cliente, informe o *Client ID* e cadastre o redirect `http://localhost:5180/api/mcp/oauth/callback`.
 - *Testar conexão* faz o handshake e lista as ferramentas; o formulário de argumentos é montado a partir do schema da ferramenta.
 - *Buscar casos oficiais* mostra a prévia; os escolhidos são importados para um plano novo/existente,
   guardando o ID oficial (`referencia`) para não duplicar em importações futuras.

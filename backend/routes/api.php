@@ -75,6 +75,9 @@ Route::get('/mcp/conexoes', [IntegracaoMcpController::class, 'index']);
 Route::post('/mcp/conexoes', [IntegracaoMcpController::class, 'store']);
 Route::put('/mcp/conexoes/{id}', [IntegracaoMcpController::class, 'update'])->whereNumber('id');
 Route::delete('/mcp/conexoes/{id}', [IntegracaoMcpController::class, 'destroy'])->whereNumber('id');
+Route::post('/mcp/conexoes/{id}/oauth/iniciar', [IntegracaoMcpController::class, 'oauthIniciar'])->whereNumber('id');
+Route::delete('/mcp/conexoes/{id}/oauth', [IntegracaoMcpController::class, 'oauthDesconectar'])->whereNumber('id');
+Route::get('/mcp/oauth/callback', [IntegracaoMcpController::class, 'oauthCallback']);
 Route::post('/mcp/conexoes/{id}/testar', [IntegracaoMcpController::class, 'testar'])->whereNumber('id');
 Route::post('/mcp/conexoes/{id}/casos', [IntegracaoMcpController::class, 'buscarCasos'])->whereNumber('id');
 Route::post('/mcp/conexoes/{id}/importar', [IntegracaoMcpController::class, 'importar'])->whereNumber('id');
@@ -83,3 +86,6 @@ Route::post('/mcp/conexoes/{id}/importar', [IntegracaoMcpController::class, 'imp
 Route::post('/mcp', [Src\Interfaces\Mcp\McpController::class, 'post']);
 Route::get('/mcp', [Src\Interfaces\Mcp\McpController::class, 'get']);
 Route::delete('/mcp', [Src\Interfaces\Mcp\McpController::class, 'delete']);
+Route::post('/mcp/t/{token}', [Src\Interfaces\Mcp\McpController::class, 'post']);
+Route::get('/mcp/t/{token}', [Src\Interfaces\Mcp\McpController::class, 'get']);
+Route::delete('/mcp/t/{token}', [Src\Interfaces\Mcp\McpController::class, 'delete']);
