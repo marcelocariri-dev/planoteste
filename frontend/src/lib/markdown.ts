@@ -36,6 +36,7 @@ export function renderizarRegra(conteudo: string): string {
         `\n<div class="marcador marcador-${tipo}"><div class="marcador-tag">${ROTULO_MARCADOR[tipo as TipoMarcador]}` +
           (numero ? ` · <span class="marcador-numero">${escapar(numero)}</span>` : '') +
           (prio ? ` · ${escapar(prio)}` : '') +
+          (tipo === 'caso' ? '<button type="button" class="marcador-copiar" data-copiar="1">Copiar caso</button>' : '') +
           '</div>' +
           (titulo ? `<div class="marcador-titulo">${escapar(titulo)}</div>` : '') +
           '\n',

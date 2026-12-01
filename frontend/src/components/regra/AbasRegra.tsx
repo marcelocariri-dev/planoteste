@@ -7,6 +7,7 @@ import { diffLinhas, formatarBytes, formatarData } from '../../lib/util';
 import type { Categoria, Documento, Marcador, Regra, ResultadoImportacao, Validacao, VersaoRegra } from '../../types';
 import { AreaUpload } from '../AreaUpload';
 import { PrioridadeBadge } from '../Badges';
+import { BotaoCopiarCaso } from '../BotaoCopiarCaso';
 import { DestinoPlano, type Destino } from '../DestinoPlano';
 import { ResultadoImportacaoAviso } from '../ResultadoImportacaoAviso';
 
@@ -48,6 +49,9 @@ export function CasosRegra({ regra, alteracoesPendentes }: { regra: Regra; alter
   return (
     <div className="grade-2-1">
       <div className="lista-casos">
+        <div className="acoes-linha" style={{ justifyContent: 'flex-end' }}>
+          <BotaoCopiarCaso casos={regra.casos_extraidos.filter((_, i) => selecionados.includes(i))} rotulo={`Copiar selecionados (${selecionados.length})`} />
+        </div>
         {alteracoesPendentes && <div className="alerta">Há alterações não salvas no editor. Salve para gerar os casos com o texto atual.</div>}
         {regra.casos_extraidos.map((c, i) => (
           <label key={i} className={`caso-candidato ${selecionados.includes(i) ? 'selecionado' : ''}`}>
@@ -57,6 +61,7 @@ export function CasosRegra({ regra, alteracoesPendentes }: { regra: Regra; alter
                 {c.numero && <span className="numero-caso">{c.numero}</span>}
                 <strong>{c.titulo}</strong>
                 <PrioridadeBadge prioridade={c.prioridade} />
+                <span style={{ marginLeft: 'auto' }}><BotaoCopiarCaso casos={[c]} /></span>
               </div>
               {c.pre_condicoes && <p className="pre pequeno"><b>Pré-condições:</b> {c.pre_condicoes}</p>}
               <p className="pre pequeno"><b>Passos:</b>{'\n'}{c.passos}</p>

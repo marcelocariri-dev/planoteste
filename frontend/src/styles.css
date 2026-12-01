@@ -505,3 +505,7 @@ a.link { color: var(--primaria-texto); }
 .duvidas-caso { margin-top: 8px; background: rgba(244, 114, 182, .08); border: 1px solid rgba(244, 114, 182, .25); color: #f9a8d4; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
 .cabecalho-regra select.select-compacto { min-width: 136px; }
 .cabecalho-regra input.select-compacto { width: 140px; }
+
+.marcador-tag { display: flex; align-items: center; gap: 4px; }
+.marcador-copiar { margin-left: auto; font: inherit; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--tag); background: transparent; border: 1px solid color-mix(in srgb, var(--tag) 45%, transparent); border-radius: 6px; padding: 2px 9px; cursor: pointer; }
+.marcador-copiar:hover { background: color-mix(in srgb, var(--tag) 16%, transparent); }
