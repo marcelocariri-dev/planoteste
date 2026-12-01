@@ -101,7 +101,7 @@ export function AnexosRegra({ regra, onAlterado }: { regra: Regra; onAlterado: (
 
   useEffect(() => {
     carregar();
-    cofreApi.categorias().then((c) => {
+    cofreApi.categorias().catch(() => [] as Categoria[]).then((c) => {
       setCategorias(c);
       setCategoriaId((c.find((x) => /regra/i.test(x.nome)) ?? c[0])?.id ?? 0);
     });
@@ -161,6 +161,9 @@ export function AnexosRegra({ regra, onAlterado }: { regra: Regra; onAlterado: (
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </label>
+        {categorias.length === 0 && (
+          <div className="alerta erro">Nenhuma categoria cadastrada no cofre. Rode <code>docker compose exec plano-teste-api php artisan db:seed</code> ou crie uma categoria no Cofre.</div>
+        )}
         <AreaUpload onArquivos={enviar} desabilitado={!categoriaId || enviando.length > 0} />
         {enviando.map((n) => <div key={n} className="muted pequeno">Enviando {n}…</div>)}
         {erros.map((e) => <div key={e} className="alerta erro">{e}</div>)}

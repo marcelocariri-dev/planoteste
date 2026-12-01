@@ -55,6 +55,12 @@ class CofreController
             'descricao' => ['nullable', 'string'],
             'tags' => ['nullable'],
             'enviado_por' => ['nullable', 'string', 'max:100'],
+        ], [
+            'arquivo.required' => 'Nenhum arquivo chegou ao servidor.',
+            'arquivo.uploaded' => 'O servidor não recebeu o arquivo (limite do PHP: ' . ini_get('upload_max_filesize') . ').',
+            'arquivo.file' => 'O servidor não recebeu o arquivo (limite do PHP: ' . ini_get('upload_max_filesize') . ').',
+            'arquivo.max' => 'O arquivo passa de 25 MB.',
+            'categoria_id.required' => 'Selecione a categoria do documento.',
         ]);
 
         $arquivo = $request->file('arquivo');
