@@ -90,4 +90,49 @@ class RegraNegocioApiTest extends TestCase
         $this->deleteJson("/api/modulos/{$moduloId}")->assertUnprocessable();
         $this->postJson('/api/modulos', ['nome' => 'ponto de venda'])->assertUnprocessable();
     }
+
+    public function test_data_de_entrega(): void
+    {
+        $moduloId = $this->moduloId();
+        $id = $this->postJson('/api/regras', [
+            'modulo_id' => $moduloId, 'titulo' => 'Com prazo', 'tipo' => 'melhoria', 'conteudo' => 'texto', 'data_entrega' => '2020-01-10',
+        ])->assertCreated()
+            ->assertJsonPath('data.data_entrega', '2020-01-10')
+            ->assertJsonPath('data.entrega_atrasada', true)
+            ->json('data.id');
+
+        $this->postJson("/api/regras/{$id}/fluxo/enviar")->assertOk();
+        // em validação o texto fica bloqueado, mas a data de entrega pode mudar
+        $this->putJson("/api/regras/{$id}/data-entrega", ['data_entrega' => '2099-12-31'])
+            ->assertOk()->assertJsonPath('data.data_entrega', '2099-12-31')->assertJsonPath('data.entrega_atrasada', false);
+        $this->putJson("/api/regras/{$id}/data-entrega", ['data_entrega' => '31/12/2099'])->assertUnprocessable();
+        $this->getJson('/api/regras')->assertJsonPath('data.0.data_entrega', '2099-12-31');
+        $this->putJson("/api/regras/{$id}/data-entrega", ['data_entrega' => null])->assertOk()->assertJsonPath('data.data_entrega', null);
+    }
+
+    public function test_numero_do_caso_no_plano_e_deduplicacao_pelo_numero(): void
+    {
+        $id = $this->postJson('/api/regras', [
+            'modulo_id' => $this->moduloId(), 'titulo' => 'Numerada', 'tipo' => 'melhoria',
+            'conteudo' => "::: caso #CT-01 [alta] Primeiro\nPassos: a\n::: criterio\nok\n:::\n:::\n::: caso #CT-02 Segundo\nPassos: b\n:::",
+        ])->assertJsonPath('data.casos_extraidos.0.numero', 'CT-01')
+            ->assertJsonPath('data.contagem_marcadores.criterio', 1)
+            ->json('data.id');
+
+        $planoId = $this->postJson("/api/regras/{$id}/gerar-plano")->assertCreated()->assertJsonPath('data.criados', 2)->json('data.plano_id');
+        $this->getJson("/api/planos/{$planoId}")
+            ->assertJsonPath('data.casos.0.titulo', 'CT-01 - Primeiro')
+            ->assertJsonPath('data.casos.0.resultado_esperado', 'Critério de aceite: ok');
+
+        // renomear o caso não duplica: a referência é o número
+        $this->putJson("/api/regras/{$id}", ['modulo_id' => 1, 'titulo' => 'Numerada', 'tipo' => 'melhoria',
+            'conteudo' => "::: caso #CT-01 Primeiro renomeado\nPassos: a\n:::\n::: caso #CT-02 Segundo\nPassos: b\n:::\n::: caso #CT-03 Terceiro\nPassos: c\n:::"]);
+        $this->postJson("/api/regras/{$id}/gerar-plano", ['plano_id' => $planoId])
+            ->assertJsonPath('data.criados', 1)->assertJsonPath('data.ignorados', 2);
+
+        $this->putJson("/api/regras/{$id}", ['modulo_id' => 1, 'titulo' => 'Numerada', 'tipo' => 'melhoria',
+            'conteudo' => "::: caso #CT-01 A\nPassos: a\n:::\n::: caso #CT-01 B\nPassos: b\n:::"]);
+        $this->postJson("/api/regras/{$id}/gerar-plano")->assertUnprocessable()
+            ->assertJsonPath('message', 'Há números de caso repetidos na regra: CT-01.');
+    }
 }

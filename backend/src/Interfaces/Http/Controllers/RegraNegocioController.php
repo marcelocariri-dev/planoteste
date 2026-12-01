@@ -100,6 +100,14 @@ class RegraNegocioController
             'tipo' => ['required', Rule::enum(TipoRegra::class)],
             'conteudo' => ['nullable', 'string'],
             'autor' => ['nullable', 'string', 'max:100'],
+            'data_entrega' => ['nullable', 'date_format:Y-m-d'],
         ]);
+    }
+
+    public function dataEntrega(int $id, Request $request): JsonResponse
+    {
+        $request->validate(['data_entrega' => ['nullable', 'date_format:Y-m-d']]);
+
+        return response()->json(['data' => $this->regras->definirDataEntrega($id, $request->input('data_entrega'))]);
     }
 }

@@ -145,6 +145,29 @@ na sua máquina). Requisições vindas de páginas de outros sites são recusada
   ```
   Também aceita Gherkin (Dado / Quando / Então). Cada bloco **caso** vira um caso de teste na aba *Casos marcados*,
   que gera um plano novo ou alimenta um plano existente (sem duplicar).
+- **Número do caso**: `::: caso #CT-01 [alta] Título`. Ao marcar um caso o editor já numera (CT-01, CT-02...) e o botão
+  *Numerar casos* completa os que estão sem número. No plano o caso fica "CT-01 - Título" e regerar não duplica,
+  mesmo que o título mude.
+- **Tags dentro do caso**: Regra, Critério, Exceção e Dúvida podem ficar dentro de um caso (antes do `:::` que fecha o caso):
+
+  ```
+  ::: caso #CT-02 [critica] Desconto acima do limite exige gerente
+  Passos:
+  1. Aplicar 10% de desconto
+  Resultado esperado: pede a senha do gerente
+
+  ::: criterio Auditoria
+  O log registra quem autorizou
+  :::
+  ::: excecao Contingência offline
+  A senha é validada localmente
+  :::
+  :::
+  ```
+  No plano de teste: **regra** entra nas pré-condições, **critério** no resultado esperado, **exceção** nos passos e
+  **dúvida** fica como alerta na aba *Casos marcados* (não vai para o plano).
+- **Data de entrega**: prevista para a melhoria/módulo; pode ser alterada em qualquer status. A lista destaca as
+  atrasadas e as dos próximos 7 dias, com filtro e ordenação por data.
 - **Anexos**: os arquivos vão para o cofre, no módulo da regra.
 - **Validação PM | PO**: `rascunho → em validação → aprovada | reprovada`. Precisa da aprovação dos dois; reprovar exige parecer.
   Regra reprovada volta para rascunho ao ser editada; aprovada só muda se for reaberta (nova versão).

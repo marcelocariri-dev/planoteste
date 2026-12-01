@@ -9,7 +9,7 @@ class RegraNegocioModel extends Model
     protected $table = 'regras_negocio';
 
     protected $fillable = [
-        'modulo_id', 'titulo', 'tipo', 'conteudo', 'status', 'versao', 'autor',
+        'modulo_id', 'titulo', 'tipo', 'conteudo', 'status', 'versao', 'autor', 'data_entrega',
         'pm_decisao', 'pm_responsavel', 'pm_parecer', 'pm_em',
         'po_decisao', 'po_responsavel', 'po_parecer', 'po_em',
     ];
@@ -19,5 +19,6 @@ class RegraNegocioModel extends Model
         'versao' => 'integer',
         'pm_em' => 'immutable_datetime',
         'po_em' => 'immutable_datetime',
+        'data_entrega' => 'immutable_date',
     ];
 }

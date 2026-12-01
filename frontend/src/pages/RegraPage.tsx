@@ -7,11 +7,15 @@ import { Abas } from '../components/Abas';
 import { ModuloBadge } from '../components/ModuloBadge';
 import { AnexosRegra, CasosRegra, ValidacaoRegra, VersoesRegra } from '../components/regra/AbasRegra';
 import { EditorRegra } from '../components/regra/EditorRegra';
+import { EntregaBadge } from '../components/EntregaBadge';
 import { DecisaoBadge, StatusRegraBadge } from '../components/RegraBadges';
 import { formatarData } from '../lib/util';
 import type { AnaliseRegra, Modulo, Regra, TipoRegra } from '../types';
 
 type AbaRegra = 'regra' | 'casos' | 'anexos' | 'validacao' | 'versoes';
+
+/** Só os campos de entrega: não sobrescreve alterações não salvas do editor. */
+const pick = (r: Regra) => ({ data_entrega: r.data_entrega, dias_para_entrega: r.dias_para_entrega, entrega_atrasada: r.entrega_atrasada });
 
 export function RegraPage() {
   const id = Number(useParams().id);
@@ -120,6 +124,18 @@ export function RegraPage() {
               <option value="novo_modulo">Novo módulo</option>
             </select>
             <input className="select-compacto" placeholder="Autor" value={form.autor} readOnly={!editavel} onChange={(e) => setForm({ ...form, autor: e.target.value })} />
+            <label className="campo-data" title="Data de entrega prevista (pode ser alterada em qualquer status)">
+              Entrega
+              <input
+                type="date"
+                value={regra.data_entrega ?? ''}
+                onChange={(e) =>
+                  regraApi.definirDataEntrega(regra.id, e.target.value || null)
+                    .then((r) => setRegra((atual) => (atual ? { ...atual, ...pick(r) } : r)))
+                    .catch((err) => setMensagem({ tipo: 'erro', texto: mensagemErro(err) }))}
+              />
+            </label>
+            {regra.data_entrega && <EntregaBadge regra={regra} />}
             <span className="muted">· salva em {formatarData(regra.atualizado_em)}</span>
           </div>
         </div>

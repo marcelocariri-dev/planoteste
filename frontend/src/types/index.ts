@@ -112,6 +112,8 @@ export interface Validacao {
 export interface Marcador {
   tipo: TipoMarcador;
   tipo_rotulo: string;
+  numero: string | null;
+  linha_pai: number | null; // linha do caso que contém a tag
   titulo: string;
   conteudo: string;
   linha: number;
@@ -125,6 +127,8 @@ export interface CasoCandidato {
   resultado_esperado: string;
   prioridade: Prioridade;
   id_externo: string | null;
+  numero?: string | null;
+  duvidas?: string[];
 }
 
 export type ContagemMarcadores = Record<TipoMarcador, number>;
@@ -140,6 +144,9 @@ export interface RegraResumo {
   status_rotulo: string;
   versao: number;
   autor: string | null;
+  data_entrega: string | null;
+  dias_para_entrega: number | null;
+  entrega_atrasada: boolean;
   validacoes: Validacao[];
   atualizado_em: string | null;
   contagem_marcadores: ContagemMarcadores;

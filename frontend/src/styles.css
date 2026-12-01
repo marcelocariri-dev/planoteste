@@ -489,3 +489,19 @@ a.link { color: var(--primaria-texto); }
 .tabela a.link, .tabela .link { color: var(--texto); font-weight: 500; }
 .tabela a.link:hover, .tabela .link:hover { color: var(--primaria-texto); }
 .editor-barra .grupo-modo { margin-left: auto; }
+
+/* ---------- data de entrega / número do caso / tags aninhadas */
+.entrega-ok { background: #211f30; color: var(--texto-2); }
+.entrega-proxima { background: rgba(245, 158, 11, .14); color: #fbbf24; }
+.entrega-atrasada { background: rgba(244, 63, 94, .15); color: #fb7185; }
+.badge small { font-size: 11.5px; font-weight: 500; opacity: .9; }
+.campo-data { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.campo-data input { width: auto; padding: 3px 8px; font-size: 12.5px; color-scheme: dark; }
+.numero-caso { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; font-weight: 700; color: #93c5fd; background: rgba(96, 165, 250, .14); border-radius: 4px; padding: 1px 6px; }
+.lista-marcadores li.filho { margin-left: 16px; padding-top: 4px; padding-bottom: 4px; font-size: 12.5px; }
+.marcador .marcador { margin: 10px 0 4px; }
+.marcador-numero { font-family: ui-monospace, Menlo, monospace; }
+.dica-editor { padding: 8px 14px; border-top: 1px solid var(--borda); background: var(--superficie-2); color: var(--muted); font-size: 12.5px; }
+.duvidas-caso { margin-top: 8px; background: rgba(244, 114, 182, .08); border: 1px solid rgba(244, 114, 182, .25); color: #f9a8d4; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+.cabecalho-regra select.select-compacto { min-width: 136px; }
+.cabecalho-regra input.select-compacto { width: 140px; }

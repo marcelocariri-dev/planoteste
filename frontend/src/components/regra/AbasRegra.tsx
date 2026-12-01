@@ -53,10 +53,17 @@ export function CasosRegra({ regra, alteracoesPendentes }: { regra: Regra; alter
           <label key={i} className={`caso-candidato ${selecionados.includes(i) ? 'selecionado' : ''}`}>
             <input type="checkbox" checked={selecionados.includes(i)} onChange={() => alternar(i)} />
             <div>
-              <div className="linha-inline"><strong>{c.titulo}</strong><PrioridadeBadge prioridade={c.prioridade} /></div>
+              <div className="linha-inline">
+                {c.numero && <span className="numero-caso">{c.numero}</span>}
+                <strong>{c.titulo}</strong>
+                <PrioridadeBadge prioridade={c.prioridade} />
+              </div>
               {c.pre_condicoes && <p className="pre pequeno"><b>Pré-condições:</b> {c.pre_condicoes}</p>}
               <p className="pre pequeno"><b>Passos:</b>{'\n'}{c.passos}</p>
               <p className="pre pequeno"><b>Resultado esperado:</b> {c.resultado_esperado}</p>
+              {!!c.duvidas?.length && (
+                <div className="duvidas-caso">Dúvida(s) em aberto neste caso: {c.duvidas.join(' · ')}</div>
+              )}
             </div>
           </label>
         ))}
@@ -64,7 +71,7 @@ export function CasosRegra({ regra, alteracoesPendentes }: { regra: Regra; alter
       <div className="painel">
         <h3>Gerar plano de teste</h3>
         <p className="muted pequeno">
-          {selecionados.length} de {regra.casos_extraidos.length} caso(s) selecionado(s). Casos que já existem no plano (mesmo título desta regra) não são duplicados.
+          {selecionados.length} de {regra.casos_extraidos.length} caso(s) selecionado(s). Casos que já existem no plano (mesmo número, ou mesmo título quando não há número) não são duplicados. No plano o título leva o número: "CT-01 - Título".
         </p>
         <DestinoPlano valor={destino} onChange={setDestino} nomeSugerido={`Regra: ${regra.titulo}`} />
         {erro && <div className="alerta erro">{erro}</div>}
@@ -208,6 +215,10 @@ function CartaoValidacao({ regra, v, onAtualizado }: { regra: Regra; v: Validaca
 
 export function ValidacaoRegra({ regra, onAtualizado }: { regra: Regra; onAtualizado: (r: Regra) => void }) {
   const duvidas = regra.marcadores.filter((m: Marcador) => m.tipo === 'duvida');
+  const casoDaLinha = (linha: number | null) => {
+    const caso = regra.marcadores.find((m) => m.tipo === 'caso' && m.linha === linha);
+    return caso ? `${caso.numero ? `${caso.numero} - ` : ''}${caso.titulo}` : null;
+  };
 
   return (
     <>
@@ -221,7 +232,13 @@ export function ValidacaoRegra({ regra, onAtualizado }: { regra: Regra; onAtuali
         <div className="painel" style={{ marginTop: 16 }}>
           <h3 className="linha-inline"><CircleHelp size={18} color="#f472b6" /> Dúvidas em aberto no documento ({duvidas.length})</h3>
           <ul className="lista-simples">
-            {duvidas.map((d, i) => <li key={i}><b>{d.titulo}</b>{d.conteudo && d.conteudo !== d.titulo && <p className="pre pequeno muted">{d.conteudo}</p>}</li>)}
+            {duvidas.map((d, i) => (
+              <li key={i}>
+                <b>{d.titulo}</b>
+                {d.linha_pai && <span className="muted pequeno"> · no caso {casoDaLinha(d.linha_pai)}</span>}
+                {d.conteudo && d.conteudo !== d.titulo && <p className="pre pequeno muted">{d.conteudo}</p>}
+              </li>
+            ))}
           </ul>
         </div>
       )}

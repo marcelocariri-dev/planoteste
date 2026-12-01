@@ -335,20 +335,23 @@ final class RegistroFerramentas
                 fn (array $a) => app(GerenciarRegras::class)->obter($a['regra_id'])),
 
             $this->nova('criar_regra', 'Criar regra de negócio',
-                'Cria uma regra de negócio em rascunho. Use blocos "::: caso [alta] Título\nPré-condições: ...\nPassos:\n1. ...\nResultado esperado: ...\n:::" para marcar casos (também regra, criterio, excecao, duvida).',
+                'Cria uma regra de negócio em rascunho. Marque casos com "::: caso #CT-01 [alta] Título\nPré-condições: ...\nPassos:\n1. ...\nResultado esperado: ...\n:::". '
+                . 'Blocos regra, criterio, excecao e duvida podem ficar soltos ou DENTRO de um caso (antes do ::: que fecha o caso): '
+                . 'regra vira pré-condição, critério vira resultado esperado, exceção vira passo e dúvida fica como alerta.',
                 [
                     'modulo' => self::texto('Tag do módulo'),
                     'titulo' => self::texto('Título (máx. 200)'),
                     'tipo' => self::opcoes(self::valores(TipoRegra::class), 'melhoria ou novo_modulo'),
                     'conteudo' => self::texto('Texto em markdown com marcadores'),
                     'autor' => self::texto('Autor'),
+                    'data_entrega' => self::texto('Data de entrega prevista (AAAA-MM-DD)'),
                 ], ['modulo', 'titulo', 'tipo', 'conteudo'],
                 ['modulo' => ['required', 'string'], 'titulo' => ['required', 'string', 'max:200'], 'tipo' => ['required', Rule::enum(TipoRegra::class)],
-                    'conteudo' => ['required', 'string'], 'autor' => ['nullable', 'string', 'max:100']],
+                    'conteudo' => ['required', 'string'], 'autor' => ['nullable', 'string', 'max:100'], 'data_entrega' => ['nullable', 'date_format:Y-m-d']],
                 false,
                 fn (array $a) => app(GerenciarRegras::class)->criar([
                     'modulo_id' => $this->moduloId($a['modulo']), 'titulo' => $a['titulo'], 'tipo' => $a['tipo'],
-                    'conteudo' => $a['conteudo'], 'autor' => $a['autor'] ?? 'Claude (MCP)',
+                    'conteudo' => $a['conteudo'], 'autor' => $a['autor'] ?? 'Claude (MCP)', 'data_entrega' => $a['data_entrega'] ?? null,
                 ])),
 
             $this->nova('atualizar_regra', 'Atualizar regra de negócio',
@@ -373,6 +376,12 @@ final class RegistroFerramentas
                         'autor' => $a['autor'] ?? 'Claude (MCP)',
                     ]);
                 }),
+
+            $this->nova('definir_data_entrega', 'Definir data de entrega da regra',
+                'Define (ou remove, com valor vazio) a data de entrega prevista de uma regra. Vale em qualquer status.',
+                ['regra_id' => self::inteiro('ID da regra'), 'data_entrega' => self::texto('AAAA-MM-DD; vazio remove')], ['regra_id'],
+                ['regra_id' => ['required', 'integer'], 'data_entrega' => ['nullable', 'date_format:Y-m-d']], false,
+                fn (array $a) => app(GerenciarRegras::class)->definirDataEntrega($a['regra_id'], $a['data_entrega'] ?? null)),
 
             $this->nova('gerar_plano_da_regra', 'Gerar plano a partir da regra',
                 'Transforma os blocos "::: caso" da regra em casos de teste, num plano novo ou existente (sem duplicar).',

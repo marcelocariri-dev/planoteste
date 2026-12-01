@@ -35,6 +35,7 @@ final class RegraNegocio
         private ?string $autor,
         array $validacoes = [],
         private ?DateTimeImmutable $atualizadoEm = null,
+        private ?DateTimeImmutable $dataEntrega = null,
     ) {
         $this->validacoes = [
             PapelValidador::PM->value => $validacoes[PapelValidador::PM->value] ?? Validacao::pendente(PapelValidador::PM),
@@ -43,9 +44,11 @@ final class RegraNegocio
         $this->validar();
     }
 
-    public static function criar(int $moduloId, string $titulo, TipoRegra $tipo, string $conteudo = '', ?string $autor = null): self
-    {
-        $regra = new self(null, $moduloId, trim($titulo), $tipo, $conteudo, StatusRegra::RASCUNHO, 1, Texto::vazioParaNull($autor));
+    public static function criar(
+        int $moduloId, string $titulo, TipoRegra $tipo, string $conteudo = '', ?string $autor = null, ?DateTimeImmutable $dataEntrega = null,
+    ): self {
+        $regra = new self(null, $moduloId, trim($titulo), $tipo, $conteudo, StatusRegra::RASCUNHO, 1, Texto::vazioParaNull($autor),
+            [], null, $dataEntrega?->setTime(0, 0));
         $regra->conteudoAlterado = true;
 
         return $regra;
@@ -54,9 +57,33 @@ final class RegraNegocio
     /** @param array<string, Validacao> $validacoes */
     public static function restaurar(
         int $id, int $moduloId, string $titulo, TipoRegra $tipo, string $conteudo, StatusRegra $status,
-        int $versao, ?string $autor, array $validacoes, ?DateTimeImmutable $atualizadoEm,
+        int $versao, ?string $autor, array $validacoes, ?DateTimeImmutable $atualizadoEm, ?DateTimeImmutable $dataEntrega = null,
     ): self {
-        return new self($id, $moduloId, $titulo, $tipo, $conteudo, $status, $versao, $autor, $validacoes, $atualizadoEm);
+        return new self($id, $moduloId, $titulo, $tipo, $conteudo, $status, $versao, $autor, $validacoes, $atualizadoEm, $dataEntrega);
+    }
+
+    /** A data de entrega é informação de planejamento: pode mudar em qualquer status. */
+    public function definirDataEntrega(?DateTimeImmutable $data): void
+    {
+        $this->dataEntrega = $data?->setTime(0, 0);
+    }
+
+    /** Atrasada = data de entrega já passou e a regra ainda não foi aprovada. */
+    public function entregaAtrasada(?DateTimeImmutable $hoje = null): bool
+    {
+        $hoje = ($hoje ?? new DateTimeImmutable())->setTime(0, 0);
+
+        return $this->dataEntrega !== null && $this->dataEntrega < $hoje && $this->status !== StatusRegra::APROVADA;
+    }
+
+    public function diasParaEntrega(?DateTimeImmutable $hoje = null): ?int
+    {
+        if ($this->dataEntrega === null) {
+            return null;
+        }
+        $hoje = ($hoje ?? new DateTimeImmutable())->setTime(0, 0);
+
+        return (int) $hoje->diff($this->dataEntrega)->format('%r%a');
     }
 
     public function editar(int $moduloId, string $titulo, TipoRegra $tipo, string $conteudo, ?string $autor): void
@@ -182,6 +209,7 @@ final class RegraNegocio
     /** @return array<string, Validacao> */
     public function validacoes(): array { return $this->validacoes; }
     public function atualizadoEm(): ?DateTimeImmutable { return $this->atualizadoEm; }
+    public function dataEntrega(): ?DateTimeImmutable { return $this->dataEntrega; }
 
     public function toArray(): array
     {
@@ -196,6 +224,9 @@ final class RegraNegocio
             'status_rotulo' => $this->status->rotulo(),
             'versao' => $this->versao,
             'autor' => $this->autor,
+            'data_entrega' => $this->dataEntrega?->format('Y-m-d'),
+            'dias_para_entrega' => $this->diasParaEntrega(),
+            'entrega_atrasada' => $this->entregaAtrasada(),
             'validacoes' => array_values(array_map(fn (Validacao $v) => $v->toArray(), $this->validacoes)),
             'atualizado_em' => $this->atualizadoEm?->format(DATE_ATOM),
         ];

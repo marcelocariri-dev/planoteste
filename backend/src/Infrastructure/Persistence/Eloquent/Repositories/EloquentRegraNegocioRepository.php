@@ -52,6 +52,7 @@ final class EloquentRegraNegocioRepository implements RegraNegocioRepositoryInte
                 'status' => $regra->status()->value,
                 'versao' => $regra->versao(),
                 'autor' => $regra->autor(),
+                'data_entrega' => $regra->dataEntrega()?->format('Y-m-d'),
             ];
             foreach (PapelValidador::cases() as $papel) {
                 $v = $regra->validacao($papel);
@@ -105,6 +106,7 @@ final class EloquentRegraNegocioRepository implements RegraNegocioRepositoryInte
             $m->id, $m->modulo_id, $m->titulo, TipoRegra::from($m->tipo), (string) $m->conteudo, StatusRegra::from($m->status),
             $m->versao, $m->autor, $validacoes,
             $m->updated_at ? DateTimeImmutable::createFromInterface($m->updated_at) : null,
+            $m->data_entrega ? DateTimeImmutable::createFromInterface($m->data_entrega) : null,
         );
     }
 }

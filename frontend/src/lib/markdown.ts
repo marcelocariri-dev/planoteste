@@ -12,31 +12,42 @@ export const ROTULO_MARCADOR: Record<TipoMarcador, string> = {
 
 const escapar = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** Converte os blocos ::: tipo [prioridade] Título ... ::: em caixas coloridas e renderiza o markdown. */
-export function renderizarRegra(conteudo: string): string {
-  const linhas = conteudo.split('\n');
-  const saida: string[] = [];
-  let aberto = false;
+const ABERTURA = /^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b\s*(?:#([\w.\-/]+))?\s*(?:\[([^\]]+)\])?\s*(?:#([\w.\-/]+))?\s*(.*)$/;
 
-  for (const linha of linhas) {
-    const m = linha.match(/^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b\s*(?:\[([^\]]+)\])?\s*(.*)$/);
+/**
+ * Converte os blocos ::: tipo #numero [prioridade] Título ... ::: em caixas coloridas e renderiza o markdown.
+ * Regra, critério, exceção e dúvida podem ficar dentro de um caso (caixas aninhadas).
+ */
+export function renderizarRegra(conteudo: string): string {
+  const saida: string[] = [];
+  const pilha: string[] = []; // tipos dos blocos abertos
+
+  const fechar = () => { pilha.pop(); saida.push('\n</div>\n'); };
+
+  for (const linha of conteudo.split('\n')) {
+    const m = linha.match(ABERTURA);
     if (m) {
-      if (aberto) saida.push('\n</div>\n');
-      const [, tipo, prio, titulo] = m;
+      const [, tipo, num1, prio, num2, titulo] = m;
+      if (tipo === 'caso') while (pilha.length) fechar(); // caso não fica dentro de caso
+      else if (pilha.length && pilha[pilha.length - 1] !== 'caso') fechar(); // tag anterior não fechada
+
+      const numero = num1 || num2;
       saida.push(
-        `\n<div class="marcador marcador-${tipo}"><div class="marcador-tag">${ROTULO_MARCADOR[tipo as TipoMarcador]}${prio ? ` · ${escapar(prio)}` : ''}</div>` +
+        `\n<div class="marcador marcador-${tipo}"><div class="marcador-tag">${ROTULO_MARCADOR[tipo as TipoMarcador]}` +
+          (numero ? ` · <span class="marcador-numero">${escapar(numero)}</span>` : '') +
+          (prio ? ` · ${escapar(prio)}` : '') +
+          '</div>' +
           (titulo ? `<div class="marcador-titulo">${escapar(titulo)}</div>` : '') +
           '\n',
       );
-      aberto = true;
-    } else if (aberto && /^\s*:::\s*$/.test(linha)) {
-      saida.push('\n</div>\n');
-      aberto = false;
+      pilha.push(tipo);
+    } else if (pilha.length && /^\s*:::\s*$/.test(linha)) {
+      fechar();
     } else {
       saida.push(linha);
     }
   }
-  if (aberto) saida.push('\n</div>\n');
+  while (pilha.length) fechar();
 
   return DOMPurify.sanitize(marked.parse(saida.join('\n'), { async: false, gfm: true, breaks: true }) as string);
 }

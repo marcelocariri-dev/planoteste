@@ -10,60 +10,122 @@ use Src\Domain\RegraNegocio\ValueObjects\Marcador;
 /**
  * Lê os blocos marcados no texto da regra e transforma os de tipo "caso" em casos de teste.
  *
- *   ::: caso [alta] Venda com desconto acima do limite
+ *   ::: caso #CT-01 [alta] Venda com desconto acima do limite
  *   Pré-condições: usuário sem permissão de gerente
  *   Passos:
  *   1. Incluir produto
  *   2. Aplicar 15% de desconto
  *   Resultado esperado: sistema pede senha do gerente
+ *
+ *   ::: criterio
+ *   O log registra quem autorizou
+ *   :::
+ *   ::: excecao Em contingência
+ *   Senha validada localmente
+ *   :::
  *   :::
  *
- * Também aceita Gherkin dentro do bloco (Dado / Quando / Então / E).
+ * - "#CT-01" é o número do caso (opcional; também aceito depois da prioridade).
+ * - Dentro de um caso podem existir blocos regra, criterio, excecao e duvida: eles complementam o caso.
+ * - Também aceita Gherkin dentro do caso (Dado / Quando / Então / E).
  */
 final class ExtratorMarcadores
 {
-    private const ABERTURA = '/^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b\s*(?:\[([a-zA-Zçí]+)\])?\s*(.*)$/u';
+    private const ABERTURA = '/^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b\s*(?:#([\w.\-\/]+))?\s*(?:\[([a-zA-Zçíé]+)\])?\s*(?:#([\w.\-\/]+))?\s*(.*)$/u';
     private const FECHAMENTO = '/^\s*:::\s*$/';
 
-    /** @return Marcador[] */
+    /**
+     * Lista plana (ordenada pela linha) de todos os marcadores, inclusive os que estão dentro de casos.
+     *
+     * @return Marcador[]
+     */
     public function extrair(string $conteudo): array
     {
+        $resultado = [];
+        foreach ($this->arvore($conteudo) as $m) {
+            $resultado[] = $m;
+            foreach ($m->filhos as $filho) {
+                $resultado[] = $filho;
+            }
+        }
+        usort($resultado, fn (Marcador $a, Marcador $b) => $a->linha <=> $b->linha);
+
+        return $resultado;
+    }
+
+    /**
+     * Marcadores de primeiro nível; os casos trazem suas tags internas em ->filhos.
+     *
+     * @return Marcador[]
+     */
+    public function arvore(string $conteudo): array
+    {
         $linhas = preg_split('/\R/u', $conteudo);
-        $marcadores = [];
-        $aberto = null;
+        $raiz = [];
+        $pilha = []; // blocos abertos; no máximo [caso, filho]
+
+        $fechar = function () use (&$pilha, &$raiz): void {
+            $bloco = array_pop($pilha);
+            if ($bloco === null) {
+                return;
+            }
+            $topo = count($pilha) - 1;
+            if ($topo >= 0 && $pilha[$topo]['tipo'] === 'caso') {
+                $bloco['pai'] = $pilha[$topo]['linha'];
+                $pilha[$topo]['filhos'][] = $this->criar($bloco);
+            } else {
+                $raiz[] = $this->criar($bloco);
+            }
+        };
 
         foreach ($linhas as $i => $linha) {
             if (preg_match(self::ABERTURA, $linha, $m)) {
-                if ($aberto) { // bloco não fechado: fecha antes de abrir o próximo
-                    $marcadores[] = $this->criar($aberto);
+                $tipo = $m[1];
+                if ($tipo === 'caso') {
+                    while ($pilha) { // um caso nunca fica dentro de outro: fecha o anterior
+                        $fechar();
+                    }
+                } elseif ($pilha && end($pilha)['tipo'] !== 'caso') {
+                    $fechar(); // tag não fechada antes de abrir outra
                 }
-                $aberto = ['tipo' => $m[1], 'prioridade' => $m[2] ?? '', 'titulo' => trim($m[3] ?? ''), 'linha' => $i + 1, 'corpo' => []];
+
+                $pilha[] = [
+                    'tipo' => $tipo,
+                    'numero' => ($m[2] ?? '') ?: (($m[4] ?? '') ?: null),
+                    'prioridade' => $m[3] ?? '',
+                    'titulo' => trim($m[5] ?? ''),
+                    'linha' => $i + 1,
+                    'corpo' => [],
+                    'filhos' => [],
+                    'pai' => null,
+                ];
                 continue;
             }
 
-            if ($aberto && preg_match(self::FECHAMENTO, $linha)) {
-                $marcadores[] = $this->criar($aberto);
-                $aberto = null;
+            if ($pilha && preg_match(self::FECHAMENTO, $linha)) {
+                $fechar();
                 continue;
             }
 
-            if ($aberto) {
-                $aberto['corpo'][] = $linha;
+            if ($pilha) {
+                $pilha[count($pilha) - 1]['corpo'][] = $linha;
             }
         }
 
-        if ($aberto) {
-            $marcadores[] = $this->criar($aberto);
+        while ($pilha) {
+            $fechar();
         }
 
-        return $marcadores;
+        usort($raiz, fn (Marcador $a, Marcador $b) => $a->linha <=> $b->linha);
+
+        return $raiz;
     }
 
     /** @return CasoExtraido[] */
     public function casos(string $conteudo): array
     {
         $casos = [];
-        foreach ($this->extrair($conteudo) as $marcador) {
+        foreach ($this->arvore($conteudo) as $marcador) {
             if ($marcador->tipo === TipoMarcador::CASO) {
                 $casos[] = $this->paraCaso($marcador);
             }
@@ -103,34 +165,68 @@ final class ExtratorMarcadores
         $texto = fn (array $l) => trim(implode("\n", $l));
         $titulo = $marcador->titulo !== '' ? $marcador->titulo : $this->primeiraLinha($marcador->conteudo, 'Caso sem título');
 
+        $pre = $texto($secoes['pre']);
+        $passos = $texto($secoes['passos']);
+        $esperado = $texto($secoes['esperado']);
+        $duvidas = [];
+
+        // tags dentro do caso complementam o caso
+        foreach ($marcador->filhos as $filho) {
+            $bloco = $this->blocoFilho($filho);
+            match ($filho->tipo) {
+                TipoMarcador::REGRA => $pre = trim("{$pre}\n{$bloco}"),
+                TipoMarcador::CRITERIO => $esperado = trim("{$esperado}\n{$bloco}"),
+                TipoMarcador::EXCECAO => $passos = trim("{$passos}\n{$bloco}"),
+                TipoMarcador::DUVIDA => $duvidas[] = trim($filho->titulo . ($filho->conteudo !== $filho->titulo && $filho->conteudo !== '' ? ": {$filho->conteudo}" : '')),
+                default => null,
+            };
+        }
+
         return new CasoExtraido(
             titulo: mb_substr($titulo, 0, 200),
-            passos: $texto($secoes['passos']) ?: "Executar o cenário: {$titulo}",
-            resultadoEsperado: $texto($secoes['esperado']) ?: 'Comportamento conforme descrito na regra de negócio.',
+            passos: $passos ?: "Executar o cenário: {$titulo}",
+            resultadoEsperado: $esperado ?: 'Comportamento conforme descrito na regra de negócio.',
             prioridade: $marcador->prioridade ?? Prioridade::MEDIA,
-            preCondicoes: $texto($secoes['pre']) ?: null,
+            preCondicoes: $pre ?: null,
+            numero: $marcador->numero,
+            duvidas: $duvidas,
         );
     }
 
-    private function criar(array $aberto): Marcador
+    /** "Critério de aceite: título\nconteúdo" (sem repetir o título quando o conteúdo é igual). */
+    private function blocoFilho(Marcador $filho): string
     {
-        $conteudo = trim(implode("\n", $aberto['corpo']));
-        $titulo = $aberto['titulo'] !== '' ? $aberto['titulo'] : $this->primeiraLinha($conteudo, '');
+        $cabecalho = $filho->tipo->rotulo() . ($filho->numero ? " {$filho->numero}" : '');
+        $corpo = $filho->conteudo;
+        $titulo = $filho->titulo;
+
+        if ($titulo !== '' && $corpo !== '' && str_starts_with($corpo, $titulo)) {
+            $titulo = ''; // título veio da 1ª linha do conteúdo
+        }
+
+        return trim("{$cabecalho}:" . ($titulo !== '' ? " {$titulo}" : '') . ($corpo !== '' ? ($titulo !== '' ? "\n" : ' ') . $corpo : ''));
+    }
+
+    private function criar(array $bloco): Marcador
+    {
+        $conteudo = trim(implode("\n", $bloco['corpo']));
+        $titulo = $bloco['titulo'] !== '' ? $bloco['titulo'] : $this->primeiraLinha($conteudo, '');
 
         return new Marcador(
-            tipo: TipoMarcador::from($aberto['tipo']),
+            tipo: TipoMarcador::from($bloco['tipo']),
             titulo: $titulo,
             conteudo: $conteudo,
-            linha: $aberto['linha'],
-            prioridade: $this->prioridade($aberto['prioridade']),
+            linha: $bloco['linha'],
+            prioridade: $this->prioridade($bloco['prioridade']),
+            numero: $bloco['numero'],
+            filhos: $bloco['filhos'],
+            linhaPai: $bloco['pai'],
         );
     }
 
     private function prioridade(string $valor): ?Prioridade
     {
-        $valor = mb_strtolower($valor);
-
-        return match ($valor) {
+        return match (mb_strtolower($valor)) {
             'baixa' => Prioridade::BAIXA,
             'media', 'média' => Prioridade::MEDIA,
             'alta' => Prioridade::ALTA,

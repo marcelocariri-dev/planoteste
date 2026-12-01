@@ -86,6 +86,7 @@ final class GerenciarRegras
             TipoRegra::tryFrom((string) ($d['tipo'] ?? '')) ?? throw new DomainException('Tipo de regra inválido.'),
             (string) ($d['conteudo'] ?? ''),
             $d['autor'] ?? null,
+            $this->data($d['data_entrega'] ?? null),
         );
 
         return $this->obter($this->regras->salvar($regra)->id());
@@ -102,6 +103,19 @@ final class GerenciarRegras
             (string) ($d['conteudo'] ?? ''),
             $d['autor'] ?? null,
         );
+        if (array_key_exists('data_entrega', $d)) {
+            $regra->definirDataEntrega($this->data($d['data_entrega']));
+        }
+        $this->regras->salvar($regra);
+
+        return $this->obter($id);
+    }
+
+    /** Ajusta só a data de entrega (permitido em qualquer status). */
+    public function definirDataEntrega(int $id, ?string $data): array
+    {
+        $regra = $this->buscar($id);
+        $regra->definirDataEntrega($this->data($data));
         $this->regras->salvar($regra);
 
         return $this->obter($id);
@@ -169,13 +183,25 @@ final class GerenciarRegras
             $casos = array_values(array_intersect_key($casos, array_flip($indices)));
         }
 
+        $numeros = array_filter(array_map(fn ($c) => $c->numero, $casos));
+        if (count($numeros) !== count(array_unique($numeros))) {
+            throw new DomainException('Há números de caso repetidos na regra: ' . implode(', ', array_unique(array_diff_assoc($numeros, array_unique($numeros)))) . '.');
+        }
+
+        // no plano o título leva o número do caso ("CT-01 - Título")
+        $casos = array_map(fn ($c) => new \Src\Domain\RegraNegocio\ValueObjects\CasoExtraido(
+            $c->tituloComNumero(), $c->passos, $c->resultadoEsperado, $c->prioridade, $c->preCondicoes, null, $c->numero,
+        ), $casos);
+
         $modulo = $this->modulos->buscarPorId($regra->moduloId());
 
         return $this->criadorCasos->executar(
             $casos,
             OrigemCaso::REGRA,
-            // referência estável por regra+título: regerar na mesma versão não duplica
-            fn ($caso) => mb_substr(sprintf('regra:%d:%s', $regra->id(), mb_strtolower($caso->titulo)), 0, 150),
+            // referência estável: pelo número do caso (se houver) ou pelo título; regerar não duplica
+            fn ($caso) => mb_substr($caso->numero
+                ? sprintf('regra:%d:#%s', $regra->id(), mb_strtolower($caso->numero))
+                : sprintf('regra:%d:%s', $regra->id(), mb_strtolower($caso->titulo)), 0, 150),
             $planoId,
             [
                 'nome' => "Regra: {$regra->titulo()}",
@@ -185,6 +211,19 @@ final class GerenciarRegras
             ],
             $regra->moduloId(),
         );
+    }
+
+    private function data(mixed $valor): ?\DateTimeImmutable
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+        $data = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $valor);
+        if (! $data || $data->format('Y-m-d') !== (string) $valor) {
+            throw new DomainException('Data de entrega inválida. Use o formato AAAA-MM-DD.');
+        }
+
+        return $data;
     }
 
     private function buscar(int $id): RegraNegocio

@@ -24,6 +24,7 @@ export interface RegraInput {
   tipo: string;
   conteudo?: string;
   autor?: string | null;
+  data_entrega?: string | null;
 }
 
 export const regraApi = {
@@ -38,6 +39,7 @@ export const regraApi = {
   parecer: (id: number, d: { papel: string; decisao: string; responsavel: string; parecer: string | null }) =>
     request<Regra>('POST', `/regras/${id}/parecer`, d),
   versoes: (id: number) => request<VersaoRegra[]>('GET', `/regras/${id}/versoes`),
+  definirDataEntrega: (id: number, data: string | null) => request<Regra>('PUT', `/regras/${id}/data-entrega`, { data_entrega: data }),
   gerarPlano: (id: number, planoId: number | null, indices: number[] | null) =>
     request<ResultadoImportacao>('POST', `/regras/${id}/gerar-plano`, { plano_id: planoId, ...(indices ? { indices } : {}) }),
 };

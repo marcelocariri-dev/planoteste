@@ -5,6 +5,7 @@ import { moduloApi, regraApi } from '../api/produtoApi';
 import { Campo } from '../components/Campo';
 import { Modal } from '../components/Modal';
 import { ModuloBadge } from '../components/ModuloBadge';
+import { EntregaBadge } from '../components/EntregaBadge';
 import { ContagemTags, DecisaoBadge, StatusRegraBadge } from '../components/RegraBadges';
 import { useFormulario } from '../components/useFormulario';
 import { formatarData } from '../lib/util';
@@ -12,13 +13,13 @@ import type { Modulo, RegraResumo } from '../types';
 
 function NovaRegraForm({ modulos, onCancelar }: { modulos: Modulo[]; onCancelar: () => void }) {
   const navigate = useNavigate();
-  const [d, setD] = useState({ modulo_id: modulos[0]?.id ?? 0, titulo: '', tipo: 'melhoria', autor: '' });
+  const [d, setD] = useState({ modulo_id: modulos[0]?.id ?? 0, titulo: '', tipo: 'melhoria', autor: '', data_entrega: '' });
   const { salvando, erros, mensagem, enviar } = useFormulario();
 
   const submeter = (e: FormEvent) => {
     e.preventDefault();
     enviar(async () => {
-      const r = await regraApi.criar({ ...d, conteudo: '' });
+      const r = await regraApi.criar({ ...d, conteudo: '', data_entrega: d.data_entrega || null });
       navigate(`/regras/${r.id}`);
     });
   };
@@ -46,9 +47,14 @@ function NovaRegraForm({ modulos, onCancelar }: { modulos: Modulo[]; onCancelar:
           </select>
         </Campo>
       </div>
-      <Campo rotulo="Autor (PM/PO)">
-        <input value={d.autor} onChange={(e) => setD({ ...d, autor: e.target.value })} />
-      </Campo>
+      <div className="linha">
+        <Campo rotulo="Autor (PM/PO)">
+          <input value={d.autor} onChange={(e) => setD({ ...d, autor: e.target.value })} />
+        </Campo>
+        <Campo rotulo="Data de entrega" erro={erros.data_entrega} dica="Prevista para a melhoria/módulo">
+          <input type="date" value={d.data_entrega} onChange={(e) => setD({ ...d, data_entrega: e.target.value })} style={{ colorScheme: 'dark' }} />
+        </Campo>
+      </div>
       <footer className="form-acoes">
         <button type="button" className="btn" onClick={onCancelar}>Cancelar</button>
         <button className="btn btn-primario" disabled={salvando}>Criar e escrever a regra</button>
@@ -61,6 +67,8 @@ export function RegrasPage() {
   const [regras, setRegras] = useState<RegraResumo[]>([]);
   const [modulos, setModulos] = useState<Modulo[]>([]);
   const [filtro, setFiltro] = useState({ modulo_id: '' as number | '', status: '', tipo: '', busca: '' });
+  const [entrega, setEntrega] = useState<'' | 'atrasadas' | 'proximas' | 'sem_data'>('');
+  const [ordenarPorEntrega, setOrdenarPorEntrega] = useState(false);
   const [nova, setNova] = useState(false);
 
   useEffect(() => { moduloApi.listar().then(setModulos); }, []);
@@ -68,6 +76,14 @@ export function RegrasPage() {
     const t = setTimeout(() => regraApi.listar(filtro).then(setRegras), 250);
     return () => clearTimeout(t);
   }, [filtro]);
+
+  const visiveis = regras
+    .filter((r) =>
+      entrega === 'atrasadas' ? r.entrega_atrasada
+        : entrega === 'proximas' ? !!r.data_entrega && !r.entrega_atrasada && r.status !== 'aprovada' && (r.dias_para_entrega ?? 99) <= 7
+          : entrega === 'sem_data' ? !r.data_entrega
+            : true)
+    .sort((a, b) => (ordenarPorEntrega ? (a.data_entrega ?? '9999').localeCompare(b.data_entrega ?? '9999') : 0));
 
   return (
     <>
@@ -99,15 +115,28 @@ export function RegrasPage() {
         </select>
       </div>
 
+      <div className="linha-inline" style={{ marginBottom: 16 }}>
+        <span className="muted">Entrega:</span>
+        {([['', 'Todas'], ['atrasadas', 'Atrasadas'], ['proximas', 'Próximos 7 dias'], ['sem_data', 'Sem data']] as const).map(([v, rotulo]) => (
+          <button key={v} className={`btn btn-pequeno ${entrega === v ? 'btn-primario' : ''}`} onClick={() => setEntrega(v)}>
+            {rotulo}
+            {v === 'atrasadas' && regras.some((r) => r.entrega_atrasada) && ` (${regras.filter((r) => r.entrega_atrasada).length})`}
+          </button>
+        ))}
+        <label className="radio" style={{ marginLeft: 'auto' }}>
+          <input type="checkbox" checked={ordenarPorEntrega} onChange={(e) => setOrdenarPorEntrega(e.target.checked)} /> Ordenar por data de entrega
+        </label>
+      </div>
+
       <table className="tabela">
         <thead>
           <tr>
             <th>Regra</th><th style={{ width: 120 }}>Módulo</th><th style={{ width: 120 }}>Status</th>
-            <th style={{ width: 120 }}>PM / PO</th><th style={{ width: 170 }}>Tags</th><th style={{ width: 130 }}>Atualizada</th>
+            <th style={{ width: 120 }}>PM / PO</th><th style={{ width: 200 }}>Entrega</th><th style={{ width: 150 }}>Tags</th><th style={{ width: 120 }}>Atualizada</th>
           </tr>
         </thead>
         <tbody>
-          {regras.map((r) => (
+          {visiveis.map((r) => (
             <tr key={r.id}>
               <td>
                 <Link to={`/regras/${r.id}`} className="link">{r.titulo}</Link>
@@ -116,11 +145,12 @@ export function RegrasPage() {
               <td><ModuloBadge modulo={r.modulo} /></td>
               <td><StatusRegraBadge status={r.status} /></td>
               <td className="linha-inline">{r.validacoes.map((v) => <DecisaoBadge key={v.papel} papel={v.papel} decisao={v.decisao} />)}</td>
+              <td><EntregaBadge regra={r} /></td>
               <td><ContagemTags c={r.contagem_marcadores} /></td>
               <td className="muted pequeno">{formatarData(r.atualizado_em)}</td>
             </tr>
           ))}
-          {regras.length === 0 && <tr><td colSpan={6} className="muted centro">Nenhuma regra encontrada.</td></tr>}
+          {visiveis.length === 0 && <tr><td colSpan={7} className="muted centro">Nenhuma regra encontrada.</td></tr>}
         </tbody>
       </table>
 

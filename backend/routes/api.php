@@ -41,6 +41,7 @@ Route::get('/regras/{id}', [RegraNegocioController::class, 'show'])->whereNumber
 Route::put('/regras/{id}', [RegraNegocioController::class, 'update'])->whereNumber('id');
 Route::delete('/regras/{id}', [RegraNegocioController::class, 'destroy'])->whereNumber('id');
 Route::post('/regras/{id}/fluxo/{acao}', [RegraNegocioController::class, 'fluxo'])->whereNumber('id')->whereIn('acao', ['enviar', 'retornar', 'reabrir']);
+Route::put('/regras/{id}/data-entrega', [RegraNegocioController::class, 'dataEntrega'])->whereNumber('id');
 Route::post('/regras/{id}/parecer', [RegraNegocioController::class, 'parecer'])->whereNumber('id');
 Route::get('/regras/{id}/versoes', [RegraNegocioController::class, 'versoes'])->whereNumber('id');
 Route::post('/regras/{id}/gerar-plano', [RegraNegocioController::class, 'gerarPlano'])->whereNumber('id');
