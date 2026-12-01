@@ -1,5 +1,6 @@
 import { Hash } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { copiar } from '../../lib/util';
 import { copiarMarcador } from '../../lib/casoTexto';
 import { renderizarRegra } from '../../lib/markdown';
 import type { AnaliseRegra, TipoMarcador } from '../../types';
@@ -66,6 +67,8 @@ const TAGS: { tipo: TipoMarcador; rotulo: string; dica: string }[] = [
   { tipo: 'criterio', rotulo: 'Critério', dica: 'Critério de aceite' },
   { tipo: 'excecao', rotulo: 'Exceção', dica: 'Fluxo de exceção' },
   { tipo: 'duvida', rotulo: 'Dúvida', dica: 'Dúvida para PM/PO responder' },
+  { tipo: 'xml', rotulo: 'XML', dica: 'Bloco para colar estrutura XML (mantém o texto exatamente como colado)' },
+  { tipo: 'json', rotulo: 'JSON', dica: 'Bloco para colar estrutura JSON (mantém o texto exatamente como colado)' },
 ];
 
 const CASO_SEM_NUMERO = /^(\s*:::\s*caso)\b(?!\s*(?:\[[^\]]*\]\s*)?#)/;
@@ -89,13 +92,20 @@ export function numerarCasos(texto: string): string {
 
 /** A posição está dentro de um bloco "caso" ainda aberto? */
 function dentroDeCaso(texto: string, pos: number): boolean {
-  let pilha: string[] = [];
+  const pilha: string[] = [];
+  const codigo = () => pilha.length > 0 && ['xml', 'json'].includes(pilha[pilha.length - 1]);
   for (const linha of texto.slice(0, pos).split('\n').slice(0, -1)) {
-    const m = linha.match(/^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b/);
+    if (codigo()) { // dentro de XML/JSON só o ":::" sozinho fecha
+      if (/^\s*:::\s*$/.test(linha)) pilha.pop();
+      continue;
+    }
+    const m = linha.match(/^\s*:::\s*(caso|regra|criterio|excecao|duvida|xml|json)\b/);
     if (m) {
-      if (m[1] === 'caso') pilha = ['caso'];
-      else if (pilha.length && pilha[pilha.length - 1] !== 'caso') pilha[pilha.length - 1] = m[1];
-      else pilha.push(m[1]);
+      if (m[1] === 'caso') pilha.length = 0, pilha.push('caso');
+      else {
+        if (m[1] !== 'xml' && m[1] !== 'json') while (pilha.length && pilha[pilha.length - 1] !== 'caso') pilha.pop();
+        pilha.push(m[1]);
+      }
     } else if (/^\s*:::\s*$/.test(linha)) pilha.pop();
   }
   return pilha.length > 0 && pilha[pilha.length - 1] === 'caso';
@@ -120,12 +130,15 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
   const html = useMemo(() => renderizarRegra(valor), [valor]);
 
   const aoClicarPreview = async (e: React.MouseEvent<HTMLDivElement>) => {
-    const botao = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copiar]');
+    const alvo = e.target as HTMLElement;
+    const botaoCodigo = alvo.closest<HTMLButtonElement>('[data-copiar-codigo]');
+    const botao = botaoCodigo ?? alvo.closest<HTMLButtonElement>('[data-copiar]');
     const caixa = botao?.closest<HTMLElement>('.marcador');
     if (!botao || !caixa) return;
-    const ok = await copiarMarcador(caixa);
+    const rotulo = botaoCodigo ? 'Copiar' : 'Copiar caso';
+    const ok = botaoCodigo ? await copiar(caixa.querySelector('pre')?.textContent ?? '') : await copiarMarcador(caixa);
     botao.textContent = ok ? 'Copiado!' : 'Falhou';
-    setTimeout(() => { botao.textContent = 'Copiar caso'; }, 1800);
+    setTimeout(() => { botao.textContent = rotulo; }, 1800);
   };
 
   /** Substitui a seleção e depois seleciona [selIni, selFim] relativos ao texto inserido. */
@@ -159,6 +172,14 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
     const { selectionStart: s, selectionEnd: e } = ta;
     const sel = valor.slice(s, e).trim();
     const quebraAntes = s > 0 && valor[s - 1] !== '\n' ? '\n' : '';
+    if (tipo === 'xml' || tipo === 'json') {
+      // o texto selecionado (ou um exemplo) entra literalmente no bloco
+      const exemplo = tipo === 'xml' ? '<raiz>\n  <campo>valor</campo>\n</raiz>' : '{\n  "campo": "valor"\n}';
+      const corpo = valor.slice(s, e).replace(/^\n+|\n+$/g, '') || exemplo;
+      const cab = `${quebraAntes}::: ${tipo} `;
+      inserir(`${cab}\n${corpo}\n:::\n`, cab.length - 1, cab.length - 1);
+      return;
+    }
     const abre = `${quebraAntes}::: ${tipo}${tipo === 'caso' ? ` #${proximoNumero(valor)} [media]` : ''} `;
 
     if (sel) {

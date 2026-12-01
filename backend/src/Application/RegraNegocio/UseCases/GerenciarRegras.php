@@ -249,7 +249,7 @@ final class GerenciarRegras
     /** @param Marcador[] $marcadores */
     private function contar(array $marcadores): array
     {
-        $contagem = ['caso' => 0, 'regra' => 0, 'criterio' => 0, 'excecao' => 0, 'duvida' => 0];
+        $contagem = ['caso' => 0, 'regra' => 0, 'criterio' => 0, 'excecao' => 0, 'duvida' => 0, 'xml' => 0, 'json' => 0];
         foreach ($marcadores as $m) {
             $contagem[$m->tipo->value]++;
         }

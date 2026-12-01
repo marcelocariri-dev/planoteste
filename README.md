@@ -166,6 +166,9 @@ na sua máquina). Requisições vindas de páginas de outros sites são recusada
   ```
   No plano de teste: **regra** entra nas pré-condições, **critério** no resultado esperado, **exceção** nos passos e
   **dúvida** fica como alerta na aba *Casos marcados* (não vai para o plano).
+- **XML / JSON:** use `::: xml Título` ... `:::` (ou `::: json`) para colar uma estrutura. O conteúdo fica exatamente como colado
+  (indentação, `<` e `>` preservados, sem interpretar markdown nem tags). O bloco pode ficar solto ou dentro de caso, regra, critério
+  ou exceção; no plano de teste ele entra no caso como bloco de código. No preview há botão **Copiar** em cada bloco.
 - **Data de entrega**: prevista para a melhoria/módulo; pode ser alterada em qualquer status. A lista destaca as
   atrasadas e as dos próximos 7 dias, com filtro e ordenação por data.
 - **Anexos**: os arquivos vão para o cofre, no módulo da regra.

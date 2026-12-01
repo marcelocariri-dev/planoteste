@@ -23,7 +23,7 @@ Sistema "Plano de Teste" da equipe de QA/Produto. Conceitos:
 - Execução: resultado passou|falhou|bloqueado; falhou/bloqueado exigem observação. O resultado atual do caso é o da última execução.
 - Regra de negócio: documento markdown validado por PM e PO, com data de entrega. Trechos marcados com blocos
   "::: caso #CT-01 [prioridade] Título ... :::" viram casos de teste numerados (também existem regra, criterio, excecao, duvida,
-  que podem ficar dentro de um caso).
+  que podem ficar dentro de um caso; e xml/json, blocos de código com o conteúdo literal).
 - Cofre: documentos e normas técnicas por módulo/categoria (ler_documento devolve o texto de .txt/.md/.docx).
 - Product backlog: épicos > histórias (como_um/quero/para) > critérios de aceite em Gherkin, prioridade MoSCoW, story points.
 Antes de criar algo, consulte o que já existe. Ao escrever casos, use passos numerados e resultados verificáveis.

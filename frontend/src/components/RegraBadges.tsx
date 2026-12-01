@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, FlaskConical, ScrollText, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Braces, CircleCheck, Code, CircleHelp, FlaskConical, ScrollText, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ContagemMarcadores, Decisao, StatusRegra, TipoMarcador } from '../types';
 import { ROTULO_MARCADOR } from '../lib/markdown';
 
@@ -19,7 +19,7 @@ export const DecisaoBadge = ({ papel, decisao }: { papel: string; decisao: Decis
   </span>
 );
 
-const ICONES: Record<TipoMarcador, LucideIcon> = { caso: FlaskConical, regra: ScrollText, criterio: CircleCheck, excecao: TriangleAlert, duvida: CircleHelp };
+const ICONES: Record<TipoMarcador, LucideIcon> = { caso: FlaskConical, regra: ScrollText, criterio: CircleCheck, excecao: TriangleAlert, duvida: CircleHelp, xml: Code, json: Braces };
 
 export const IconeMarcador = ({ tipo, tamanho = 14 }: { tipo: TipoMarcador; tamanho?: number }) => {
   const Icone = ICONES[tipo];

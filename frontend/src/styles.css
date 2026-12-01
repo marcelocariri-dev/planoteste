@@ -346,6 +346,7 @@ a.link { color: var(--primaria-texto); }
 .tag-criterio { --tag: #34d399; --tag-fundo: rgba(52, 211, 153, .11); }
 .tag-excecao { --tag: #fbbf24; --tag-fundo: rgba(251, 191, 36, .11); }
 .tag-duvida { --tag: #f472b6; --tag-fundo: rgba(244, 114, 182, .12); }
+.tag-xml, .tag-json { --tag: #22d3ee; --tag-fundo: rgba(34, 211, 238, .12); }
 .contagem-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .chip-tag { font-size: 11.5px; border-radius: 5px; padding: 2px 7px; font-weight: 600; }
 .chip-tag[class*="tag-"] { background: var(--tag-fundo); color: var(--tag); }
@@ -509,3 +510,7 @@ a.link { color: var(--primaria-texto); }
 .marcador-tag { display: flex; align-items: center; gap: 4px; }
 .marcador-copiar { margin-left: auto; font: inherit; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--tag); background: transparent; border: 1px solid color-mix(in srgb, var(--tag) 45%, transparent); border-radius: 6px; padding: 2px 9px; cursor: pointer; }
 .marcador-copiar:hover { background: color-mix(in srgb, var(--tag) 16%, transparent); }
+
+.marcador-xml, .marcador-json { --tag: #22d3ee; --tag-fundo: rgba(34, 211, 238, .06); }
+.marcador pre.codigo { margin: 8px 0 2px; padding: 10px 12px; background: rgba(0, 0, 0, .35); border-radius: 6px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.marcador pre.codigo code { font: inherit; background: none; padding: 0; }

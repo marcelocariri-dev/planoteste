@@ -19,6 +19,8 @@ enum TipoMarcador: string
     case CRITERIO = 'criterio';
     case EXCECAO = 'excecao';
     case DUVIDA = 'duvida';
+    case XML = 'xml';
+    case JSON = 'json';
 
     public function rotulo(): string
     {
@@ -28,6 +30,14 @@ enum TipoMarcador: string
             self::CRITERIO => 'Critério de aceite',
             self::EXCECAO => 'Exceção',
             self::DUVIDA => 'Dúvida',
+            self::XML => 'XML',
+            self::JSON => 'JSON',
         };
+    }
+
+    /** Blocos de código: o conteúdo é literal (não interpreta tags nem markdown). */
+    public function literal(): bool
+    {
+        return $this === self::XML || $this === self::JSON;
     }
 }

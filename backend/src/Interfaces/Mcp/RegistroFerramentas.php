@@ -337,7 +337,8 @@ final class RegistroFerramentas
             $this->nova('criar_regra', 'Criar regra de negócio',
                 'Cria uma regra de negócio em rascunho. Marque casos com "::: caso #CT-01 [alta] Título\nPré-condições: ...\nPassos:\n1. ...\nResultado esperado: ...\n:::". '
                 . 'Blocos regra, criterio, excecao e duvida podem ficar soltos ou DENTRO de um caso (antes do ::: que fecha o caso): '
-                . 'regra vira pré-condição, critério vira resultado esperado, exceção vira passo e dúvida fica como alerta.',
+                . 'regra vira pré-condição, critério vira resultado esperado, exceção vira passo e dúvida fica como alerta. '
+                . 'Para estruturas XML/JSON use "::: xml Título\n<conteudo literal>\n:::" ou "::: json" (pode ficar dentro de caso, regra, critério ou exceção; vai para o caso como bloco de código).',
                 [
                     'modulo' => self::texto('Tag do módulo'),
                     'titulo' => self::texto('Título (máx. 200)'),

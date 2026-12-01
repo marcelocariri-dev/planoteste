@@ -97,7 +97,7 @@ export type ModuloInput = Pick<Modulo, 'nome' | 'tag' | 'descricao' | 'cor'>;
 // ---------------- Regras de negócio
 export type TipoRegra = 'melhoria' | 'novo_modulo';
 export type StatusRegra = 'rascunho' | 'em_validacao' | 'aprovada' | 'reprovada';
-export type TipoMarcador = 'caso' | 'regra' | 'criterio' | 'excecao' | 'duvida';
+export type TipoMarcador = 'caso' | 'regra' | 'criterio' | 'excecao' | 'duvida' | 'xml' | 'json';
 export type Decisao = 'pendente' | 'aprovado' | 'reprovado';
 
 export interface Validacao {

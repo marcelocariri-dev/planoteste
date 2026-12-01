@@ -31,7 +31,7 @@ use Src\Domain\RegraNegocio\ValueObjects\Marcador;
  */
 final class ExtratorMarcadores
 {
-    private const ABERTURA = '/^\s*:::\s*(caso|regra|criterio|excecao|duvida)\b\s*(?:#([\w.\-\/]+))?\s*(?:\[([a-zA-Zçíé]+)\])?\s*(?:#([\w.\-\/]+))?\s*(.*)$/u';
+    private const ABERTURA = '/^\s*:::\s*(caso|regra|criterio|excecao|duvida|xml|json)\b\s*(?:#([\w.\-\/]+))?\s*(?:\[([a-zA-Zçíé]+)\])?\s*(?:#([\w.\-\/]+))?\s*(.*)$/u';
     private const FECHAMENTO = '/^\s*:::\s*$/';
 
     /**
@@ -42,11 +42,14 @@ final class ExtratorMarcadores
     public function extrair(string $conteudo): array
     {
         $resultado = [];
-        foreach ($this->arvore($conteudo) as $m) {
+        $achatar = function (Marcador $m) use (&$achatar, &$resultado): void {
             $resultado[] = $m;
             foreach ($m->filhos as $filho) {
-                $resultado[] = $filho;
+                $achatar($filho);
             }
+        };
+        foreach ($this->arvore($conteudo) as $m) {
+            $achatar($m);
         }
         usort($resultado, fn (Marcador $a, Marcador $b) => $a->linha <=> $b->linha);
 
@@ -62,7 +65,7 @@ final class ExtratorMarcadores
     {
         $linhas = preg_split('/\R/u', $conteudo);
         $raiz = [];
-        $pilha = []; // blocos abertos; no máximo [caso, filho]
+        $pilha = []; // blocos abertos: caso > (regra|criterio|...) > (xml|json)
 
         $fechar = function () use (&$pilha, &$raiz): void {
             $bloco = array_pop($pilha);
@@ -70,7 +73,7 @@ final class ExtratorMarcadores
                 return;
             }
             $topo = count($pilha) - 1;
-            if ($topo >= 0 && $pilha[$topo]['tipo'] === 'caso') {
+            if ($topo >= 0) {
                 $bloco['pai'] = $pilha[$topo]['linha'];
                 $pilha[$topo]['filhos'][] = $this->criar($bloco);
             } else {
@@ -79,14 +82,19 @@ final class ExtratorMarcadores
         };
 
         foreach ($linhas as $i => $linha) {
-            if (preg_match(self::ABERTURA, $linha, $m)) {
+            $dentroDeCodigo = $pilha && TipoMarcador::from(end($pilha)['tipo'])->literal();
+
+            // dentro de XML/JSON tudo é literal; só o ":::" sozinho fecha o bloco
+            if (! $dentroDeCodigo && preg_match(self::ABERTURA, $linha, $m)) {
                 $tipo = $m[1];
                 if ($tipo === 'caso') {
                     while ($pilha) { // um caso nunca fica dentro de outro: fecha o anterior
                         $fechar();
                     }
-                } elseif ($pilha && end($pilha)['tipo'] !== 'caso') {
-                    $fechar(); // tag não fechada antes de abrir outra
+                } elseif (! TipoMarcador::from($tipo)->literal()) {
+                    while ($pilha && end($pilha)['tipo'] !== 'caso') {
+                        $fechar(); // tag não fechada antes de abrir outra
+                    }
                 }
 
                 $pilha[] = [
@@ -177,6 +185,7 @@ final class ExtratorMarcadores
                 TipoMarcador::REGRA => $pre = trim("{$pre}\n{$bloco}"),
                 TipoMarcador::CRITERIO => $esperado = trim("{$esperado}\n{$bloco}"),
                 TipoMarcador::EXCECAO => $passos = trim("{$passos}\n{$bloco}"),
+                TipoMarcador::XML, TipoMarcador::JSON => $passos = trim("{$passos}\n{$bloco}"),
                 TipoMarcador::DUVIDA => $duvidas[] = trim($filho->titulo . ($filho->conteudo !== $filho->titulo && $filho->conteudo !== '' ? ": {$filho->conteudo}" : '')),
                 default => null,
             };
@@ -196,6 +205,10 @@ final class ExtratorMarcadores
     /** "Critério de aceite: título\nconteúdo" (sem repetir o título quando o conteúdo é igual). */
     private function blocoFilho(Marcador $filho): string
     {
+        if ($filho->tipo->literal()) {
+            return $this->blocoCodigo($filho);
+        }
+
         $cabecalho = $filho->tipo->rotulo() . ($filho->numero ? " {$filho->numero}" : '');
         $corpo = $filho->conteudo;
         $titulo = $filho->titulo;
@@ -204,16 +217,31 @@ final class ExtratorMarcadores
             $titulo = ''; // título veio da 1ª linha do conteúdo
         }
 
-        return trim("{$cabecalho}:" . ($titulo !== '' ? " {$titulo}" : '') . ($corpo !== '' ? ($titulo !== '' ? "\n" : ' ') . $corpo : ''));
+        $texto = trim("{$cabecalho}:" . ($titulo !== '' ? " {$titulo}" : '') . ($corpo !== '' ? ($titulo !== '' ? "\n" : ' ') . $corpo : ''));
+        foreach ($filho->filhos as $neto) { // XML/JSON dentro de regra, critério etc.
+            if ($neto->tipo->literal()) {
+                $texto .= "\n" . $this->blocoCodigo($neto);
+            }
+        }
+
+        return $texto;
+    }
+
+    /** Bloco de código em markdown: ```xml ... ``` */
+    private function blocoCodigo(Marcador $m): string
+    {
+        return ($m->titulo !== '' ? "{$m->titulo}:\n" : '') . '```' . $m->tipo->value . "\n{$m->conteudo}\n```";
     }
 
     private function criar(array $bloco): Marcador
     {
-        $conteudo = trim(implode("\n", $bloco['corpo']));
-        $titulo = $bloco['titulo'] !== '' ? $bloco['titulo'] : $this->primeiraLinha($conteudo, '');
+        $tipo = TipoMarcador::from($bloco['tipo']);
+        // código fica como colado (mantém a indentação da 1ª linha); os demais são aparados
+        $conteudo = $tipo->literal() ? trim(implode("\n", $bloco['corpo']), "\r\n") : trim(implode("\n", $bloco['corpo']));
+        $titulo = $bloco['titulo'] !== '' || $tipo->literal() ? $bloco['titulo'] : $this->primeiraLinha($conteudo, '');
 
         return new Marcador(
-            tipo: TipoMarcador::from($bloco['tipo']),
+            tipo: $tipo,
             titulo: $titulo,
             conteudo: $conteudo,
             linha: $bloco['linha'],

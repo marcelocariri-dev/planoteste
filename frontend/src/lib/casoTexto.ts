@@ -98,7 +98,7 @@ function paraTexto(no: Node, saida: string[]) {
 /** Copia a caixa de um caso renderizada no preview (com regras/critérios/exceções/dúvidas aninhadas), sem o botão. */
 export async function copiarMarcador(caixa: HTMLElement): Promise<boolean> {
   const clone = caixa.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('[data-copiar]').forEach((b) => b.remove());
+  clone.querySelectorAll('[data-copiar], [data-copiar-codigo]').forEach((b) => b.remove());
   clone.querySelectorAll<HTMLElement>('.marcador-tag, .marcador-titulo').forEach((e) => { e.style.fontWeight = '700'; });
   clone.querySelectorAll<HTMLElement>('.marcador-titulo').forEach((e) => { e.style.fontSize = '1.1em'; });
 
