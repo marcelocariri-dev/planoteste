@@ -1,5 +1,6 @@
 import { Hash } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { copiarMarcador } from '../../lib/casoTexto';
 import { renderizarRegra } from '../../lib/markdown';
 import type { AnaliseRegra, TipoMarcador } from '../../types';
 import { IconeMarcador } from '../RegraBadges';
@@ -117,6 +118,15 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
   const ref = useRef<HTMLTextAreaElement>(null);
   const [modo, setModo] = useState<Modo>(somenteLeitura ? 'visualizar' : 'dividir');
   const html = useMemo(() => renderizarRegra(valor), [valor]);
+
+  const aoClicarPreview = async (e: React.MouseEvent<HTMLDivElement>) => {
+    const botao = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copiar]');
+    const caixa = botao?.closest<HTMLElement>('.marcador');
+    if (!botao || !caixa) return;
+    const ok = await copiarMarcador(caixa);
+    botao.textContent = ok ? 'Copiado!' : 'Falhou';
+    setTimeout(() => { botao.textContent = 'Copiar caso'; }, 1800);
+  };
 
   /** Substitui a seleção e depois seleciona [selIni, selFim] relativos ao texto inserido. */
   function inserir(texto: string, selIni = texto.length, selFim = selIni) {
@@ -241,7 +251,7 @@ export function EditorRegra({ valor, onChange, somenteLeitura, analise }: Props)
             />
           )}
           {modo !== 'editar' && (
-            <div className="editor-preview markdown" dangerouslySetInnerHTML={{ __html: html || '<p class="muted">Nada escrito ainda.</p>' }} />
+            <div className="editor-preview markdown" onClick={aoClicarPreview} dangerouslySetInnerHTML={{ __html: html || '<p class="muted">Nada escrito ainda.</p>' }} />
           )}
         </div>
 

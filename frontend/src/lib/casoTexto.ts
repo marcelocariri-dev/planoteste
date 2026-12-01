@@ -45,6 +45,10 @@ export function casoParaHtml(c: CasoCopiavel): string {
 export async function copiarCasos(casos: CasoCopiavel[]): Promise<boolean> {
   const texto = casos.map(casoParaTexto).join('\n\n' + '-'.repeat(40) + '\n\n');
   const html = casos.map(casoParaHtml).join('<hr>');
+  return escreverNaAreaDeTransferencia(texto, html);
+}
+
+async function escreverNaAreaDeTransferencia(texto: string, html: string): Promise<boolean> {
   try {
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
       await navigator.clipboard.write([
@@ -68,4 +72,40 @@ export async function copiarCasos(casos: CasoCopiavel[]): Promise<boolean> {
     ta.remove();
     return ok;
   }
+}
+
+// ---------------------------------------------------------------- copiar direto do preview
+
+const BLOCOS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE', 'TR', 'BLOCKQUOTE']);
+
+function paraTexto(no: Node, saida: string[]) {
+  if (no.nodeType === Node.TEXT_NODE) { saida.push(no.textContent ?? ''); return; }
+  if (no.nodeType !== Node.ELEMENT_NODE) return;
+  const el = no as HTMLElement;
+  if (el.tagName === 'BR') { saida.push('\n'); return; }
+  if (el.tagName === 'TD' || el.tagName === 'TH') { el.childNodes.forEach((c) => paraTexto(c, saida)); saida.push('\t'); return; }
+  const bloco = BLOCOS.has(el.tagName);
+  if (bloco) saida.push('\n');
+  if (el.tagName === 'LI') {
+    const pai = el.parentElement;
+    const n = pai?.tagName === 'OL' ? Array.prototype.indexOf.call(pai.children, el) + 1 : 0;
+    saida.push(n ? `${n}. ` : '- ');
+  }
+  el.childNodes.forEach((c) => paraTexto(c, saida));
+  if (bloco) saida.push('\n');
+}
+
+/** Copia a caixa de um caso renderizada no preview (com regras/critérios/exceções/dúvidas aninhadas), sem o botão. */
+export async function copiarMarcador(caixa: HTMLElement): Promise<boolean> {
+  const clone = caixa.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('[data-copiar]').forEach((b) => b.remove());
+  clone.querySelectorAll<HTMLElement>('.marcador-tag, .marcador-titulo').forEach((e) => { e.style.fontWeight = '700'; });
+  clone.querySelectorAll<HTMLElement>('.marcador-titulo').forEach((e) => { e.style.fontSize = '1.1em'; });
+
+  const partes: string[] = [];
+  paraTexto(clone, partes);
+  const texto = partes.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const html = clone.innerHTML;
+
+  return escreverNaAreaDeTransferencia(texto, html);
 }
