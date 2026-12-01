@@ -35,8 +35,8 @@ export function PlanoForm({ plano, onSalvo, onCancelar }: Props) {
   return (
     <form onSubmit={submeter} className="form">
       {mensagem && <div className="alerta erro">{mensagem}</div>}
-      <Campo rotulo="Nome" obrigatorio erro={erros.nome}>
-        <input value={dados.nome} onChange={set('nome')} maxLength={150} autoFocus />
+      <Campo rotulo="Nome" obrigatorio erro={erros.nome} dica="Ex.: Regressão - Emissão de NFC-e">
+        <input value={dados.nome} onChange={set('nome')} maxLength={150} autoFocus placeholder="Nome do plano" />
       </Campo>
       <div className="linha">
         <Campo rotulo="Projeto / módulo" erro={erros.projeto}>
@@ -47,15 +47,15 @@ export function PlanoForm({ plano, onSalvo, onCancelar }: Props) {
         </Campo>
       </div>
       <Campo rotulo="Responsável" erro={erros.responsavel}>
-        <input value={dados.responsavel ?? ''} onChange={set('responsavel')} />
+        <input value={dados.responsavel ?? ''} onChange={set('responsavel')} placeholder="Ex.: QA" />
       </Campo>
       <Campo rotulo="Descrição / escopo" erro={erros.descricao}>
-        <textarea rows={3} value={dados.descricao ?? ''} onChange={set('descricao')} />
+        <textarea rows={3} value={dados.descricao ?? ''} onChange={set('descricao')} placeholder="O que este plano valida" />
       </Campo>
-      <footer className="form-acoes">
+      <footer className="form-acoes form-rodape">
         <button type="button" className="btn" onClick={onCancelar}>Cancelar</button>
         <button type="submit" className="btn btn-primario" disabled={salvando}>
-          {salvando ? 'Salvando…' : 'Salvar'}
+          {salvando ? 'Salvando…' : plano ? 'Salvar alterações' : 'Criar plano'}
         </button>
       </footer>
     </form>

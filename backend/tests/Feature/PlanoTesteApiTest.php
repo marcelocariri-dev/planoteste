@@ -90,4 +90,22 @@ class PlanoTesteApiTest extends TestCase
         $this->postJson("/api/planos/{$planoId}/reabrir")->assertOk()->assertJsonPath('data.status', 'em_execucao');
         $this->deleteJson("/api/casos/{$casoId}")->assertNoContent();
     }
+
+    public function test_caso_com_modulo(): void
+    {
+        $moduloId = $this->postJson('/api/modulos', ['nome' => 'PDV'])->json('data.id');
+        $planoId = $this->criarPlano();
+
+        $casoId = $this->postJson("/api/planos/{$planoId}/casos", [
+            'titulo' => 'Venda com PIX', 'passos' => '1. Vender', 'resultado_esperado' => 'ok', 'prioridade' => 'alta', 'modulo_id' => $moduloId,
+        ])->assertCreated()->assertJsonPath('data.modulo_id', $moduloId)->json('data.id');
+
+        $this->postJson("/api/planos/{$planoId}/casos", [
+            'titulo' => 'X', 'passos' => 'y', 'resultado_esperado' => 'z', 'prioridade' => 'alta', 'modulo_id' => 999,
+        ])->assertUnprocessable()->assertJsonValidationErrors('modulo_id');
+
+        $this->putJson("/api/casos/{$casoId}", [
+            'titulo' => 'Venda com PIX', 'passos' => '1. Vender', 'resultado_esperado' => 'ok', 'prioridade' => 'alta',
+        ])->assertOk()->assertJsonPath('data.modulo_id', null);
+    }
 }

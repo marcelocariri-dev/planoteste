@@ -1,3 +1,4 @@
+import { Ban, Check, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { planoTesteApi } from '../api/planoTesteApi';
 import type { Caso, Execucao, Resultado } from '../types';
@@ -11,10 +12,10 @@ interface Props {
   onRegistrado: () => void;
 }
 
-const OPCOES: { valor: Resultado; rotulo: string }[] = [
-  { valor: 'passou', rotulo: '✓ Passou' },
-  { valor: 'falhou', rotulo: '✗ Falhou' },
-  { valor: 'bloqueado', rotulo: '⊘ Bloqueado' },
+const OPCOES: { valor: Resultado; rotulo: string; icone: typeof Check }[] = [
+  { valor: 'passou', rotulo: 'Passou', icone: Check },
+  { valor: 'falhou', rotulo: 'Falhou', icone: X },
+  { valor: 'bloqueado', rotulo: 'Bloqueado', icone: Ban },
 ];
 
 const NOME_EXECUTOR = 'plano-teste:executor';
@@ -67,7 +68,7 @@ export function ExecucaoPainel({ caso, podeExecutar, onRegistrado }: Props) {
                 className={`btn opcao-${o.valor} ${resultado === o.valor ? 'ativo' : ''}`}
                 onClick={() => setResultado(o.valor)}
               >
-                {o.rotulo}
+                <o.icone size={16} /> {o.rotulo}
               </button>
             ))}
           </div>

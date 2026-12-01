@@ -1,7 +1,14 @@
 # Plano de Teste
 
-Sistema simples para criar planos de teste, cadastrar casos de teste e registrar execuções
-(passou / falhou / bloqueado), com resumo de progresso por plano.
+Sistema de QA e produto:
+
+- **Planos de teste** – painel com indicadores e gráficos (rosca de resultados, progresso por plano e por prioridade),
+  casos com prioridade e módulo, execuções (passou / falhou / bloqueado).
+- **Validação de regras de negócio (PM | PO)** – documento por módulo (melhoria ou novo módulo) com editor
+  markdown, **tags que separam o texto em casos de teste**, anexos, aprovação de PM e PO e histórico de versões.
+- **Cofre de documentos e normas técnicas** – arquivos por categoria, departamentalizados pela tag do módulo.
+- **Gerador de product backlog** – orientações + regras + documentos → épicos, histórias e critérios de aceite (Claude).
+- **Integração MCP** – consome os casos de teste oficiais da empresa e importa para os planos.
 
 - **Backend:** Laravel 12 (PHP 8.3) em **DDD + arquitetura limpa**
 - **Frontend:** React 19 + TypeScript + Vite
@@ -40,6 +47,26 @@ docker compose -f docker-compose.yml -f docker-compose.softcomshop.yml up -d --b
 
 Assim `plano-teste-api` e `plano-teste-db` enxergam os containers do SoftcomShop pelo nome (e vice‑versa).
 
+### Configurações opcionais (`.env` da raiz)
+
+| Variável | Para quê |
+|---|---|
+| `ANTHROPIC_API_KEY` | Gera o product backlog direto pela API do Claude. Sem ela, o sistema monta o prompt para colar no Claude e importa a resposta. |
+| `ANTHROPIC_MODEL` | Modelo usado (padrão `claude-sonnet-5-5`). |
+
+Depois de alterar: `docker compose up -d --build plano-teste-api` (o rebuild também aplica o limite de upload de 25 MB).
+
+### Servidor MCP de demonstração
+
+Para testar a integração sem o sistema oficial:
+
+```bash
+docker compose --profile demo up -d
+```
+
+Em **Integração MCP → Nova conexão** use a URL `http://plano-teste-mcp-demo:8765/mcp`, ferramenta `listar_casos`
+e argumentos `{"modulo": "PDV"}` (ou `FISCAL`).
+
 ### Comandos úteis
 
 | Make          | Equivalente                                                          |
@@ -52,6 +79,122 @@ Assim `plano-teste-api` e `plano-teste-db` enxergam os containers do SoftcomShop
 
 Nova migration: `docker compose exec plano-teste-api php artisan make:migration create_xxx_table`
 
+## Usar o sistema pelo Claude (servidor MCP)
+
+O sistema expõe um servidor MCP em **`http://localhost:8090/api/mcp`** (transporte Streamable HTTP).
+Com ele, o Claude consulta e alimenta o sistema direto pela conversa: "como está a qualidade da versão 3.8?",
+"escreva os casos da regra 4 e coloque no plano de regressão", "registre que o caso 12 falhou por timeout",
+"leia a NT 2025.001 do cofre e monte o backlog do módulo FISCAL".
+
+### Claude Code
+Abra o Claude Code na pasta do projeto: o arquivo `.mcp.json` já registra o servidor (aprove quando ele perguntar).
+Ou, em qualquer pasta:
+```bash
+claude mcp add --transport http plano-teste http://localhost:8090/api/mcp
+```
+
+### Claude Desktop (Windows)
+Precisa do Node.js instalado no Windows (usa a ponte `mcp-remote`).
+1. Claude Desktop → **Configurações → Desenvolvedor → Editar configuração** (abre `%APPDATA%\Claude\claude_desktop_config.json`).
+2. Cole o conteúdo de [`docs/mcp/claude_desktop_config.json`](docs/mcp/claude_desktop_config.json)
+   (se já houver outros servidores, acrescente só o bloco `"plano-teste"` dentro de `mcpServers`).
+3. Feche o Claude Desktop pela bandeja do sistema (fechar a janela não basta) e abra de novo.
+4. O "plano-teste" aparece no menu de ferramentas da conversa.
+
+O Docker do WSL publica a porta 8090 no Windows, então `localhost:8090` funciona dos dois lados.
+
+### Ferramentas disponíveis (22)
+| Área | Ferramentas |
+|---|---|
+| Visão geral | `resumo_qualidade` |
+| Planos | `listar_planos`, `obter_plano`, `criar_plano`, `atualizar_plano`, `alterar_status_plano` |
+| Casos e execuções | `adicionar_casos` (vários de uma vez), `atualizar_caso`, `registrar_execucao`, `listar_execucoes` |
+| Regras de negócio | `listar_modulos`, `listar_regras`, `obter_regra`, `criar_regra`, `atualizar_regra`, `gerar_plano_da_regra` |
+| Cofre | `buscar_documentos`, `ler_documento` (texto de .txt/.md/.csv/.json/.xml/.docx) |
+| Backlog | `listar_backlogs`, `obter_backlog`, `salvar_backlog`, `gerar_plano_do_backlog` |
+
+Também há 3 **prompts** prontos (atalhos `/` no Claude): `casos_da_regra`, `analisar_falhas` e `gerar_backlog`.
+
+Nenhuma ferramenta apaga dados. Todas passam pelas mesmas regras de negócio da tela: plano concluído não muda,
+falha exige observação, regra em validação não é editada etc. Quando o Claude erra um argumento, o erro volta
+para ele corrigir. Execuções registradas pelo Claude ficam com "Claude (MCP)" em *executado por*.
+
+**Segurança:** sem `MCP_TOKEN` o servidor aceita qualquer chamada que chegue à porta 8090 (adequado só para uso
+na sua máquina). Requisições vindas de páginas de outros sites são recusadas. Se expuser a API na rede, defina
+`MCP_TOKEN` no `.env` da raiz e use [`docs/mcp/claude_desktop_config.com-token.json`](docs/mcp/claude_desktop_config.com-token.json)
+(no Claude Code: `claude mcp add --transport http plano-teste http://localhost:8090/api/mcp --header "Authorization: Bearer SEU_TOKEN"`).
+
+> O Claude no navegador (claude.ai) só conecta a servidores MCP com endereço público HTTPS; para ele seria
+> preciso publicar a API (ex.: túnel) e usar `MCP_TOKEN`.
+
+## Funcionalidades novas em detalhe
+
+### Validação de regras de negócio (PM | PO)
+- Cada regra pertence a um **módulo** (a tag do módulo é o "departamento") e é do tipo *melhoria* ou *novo módulo*.
+- **Editor**: markdown com visualização lado a lado, botão **Modelo** (Contexto, Objetivo, Escopo, Regras, Critérios,
+  Casos, Exceções, Dúvidas), atalho **Ctrl+S**, painel de marcadores (clique para ir à linha) e checklist de qualidade do documento.
+- **Tags**: selecione um trecho e clique em *Caso*, *Regra*, *Critério*, *Exceção* ou *Dúvida*. O trecho vira um bloco:
+
+  ```
+  ::: caso [alta] Desconto acima do limite exige gerente
+  Pré-condições: operador com limite de 5%
+  Passos:
+  1. Aplicar 10% de desconto
+  Resultado esperado: sistema pede a senha do gerente
+  :::
+  ```
+  Também aceita Gherkin (Dado / Quando / Então). Cada bloco **caso** vira um caso de teste na aba *Casos marcados*,
+  que gera um plano novo ou alimenta um plano existente (sem duplicar).
+- **Número do caso**: `::: caso #CT-01 [alta] Título`. Ao marcar um caso o editor já numera (CT-01, CT-02...) e o botão
+  *Numerar casos* completa os que estão sem número. No plano o caso fica "CT-01 - Título" e regerar não duplica,
+  mesmo que o título mude.
+- **Tags dentro do caso**: Regra, Critério, Exceção e Dúvida podem ficar dentro de um caso (antes do `:::` que fecha o caso):
+
+  ```
+  ::: caso #CT-02 [critica] Desconto acima do limite exige gerente
+  Passos:
+  1. Aplicar 10% de desconto
+  Resultado esperado: pede a senha do gerente
+
+  ::: criterio Auditoria
+  O log registra quem autorizou
+  :::
+  ::: excecao Contingência offline
+  A senha é validada localmente
+  :::
+  :::
+  ```
+  No plano de teste: **regra** entra nas pré-condições, **critério** no resultado esperado, **exceção** nos passos e
+  **dúvida** fica como alerta na aba *Casos marcados* (não vai para o plano).
+- **Data de entrega**: prevista para a melhoria/módulo; pode ser alterada em qualquer status. A lista destaca as
+  atrasadas e as dos próximos 7 dias, com filtro e ordenação por data.
+- **Anexos**: os arquivos vão para o cofre, no módulo da regra.
+- **Validação PM | PO**: `rascunho → em validação → aprovada | reprovada`. Precisa da aprovação dos dois; reprovar exige parecer.
+  Regra reprovada volta para rascunho ao ser editada; aprovada só muda se for reaberta (nova versão).
+- **Versões**: cada alteração de texto gera uma versão, com comparação (diff) com a atual.
+
+### Cofre de documentos e normas técnicas
+- Menu lateral **Cofre**: documentos agrupados por módulo (tag), filtro por categoria e busca (título, arquivo, descrição, tags).
+- Upload avulso da máquina (arrastar e soltar, vários arquivos) ou pela aba *Anexos* de uma regra.
+- Categorias gerenciáveis (Regra de negócio, Norma técnica, Legislação, Especificação técnica, Manual, Evidência de teste, Outros).
+- Arquivos ficam em `backend/storage/app/private/cofre/<TAG>/` (até 25 MB cada).
+
+### Product backlog
+- Escolha o **padrão** (template de prompt editável com `{{modulo}}`, `{{orientacoes}}`, `{{regras}}`, `{{documentos}}`),
+  escreva as orientações e selecione regras e documentos do cofre.
+- PDF, imagens, `.docx` e textos são enviados ao Claude; o resultado (épicos → histórias Como/Quero/Para → critérios Gherkin,
+  MoSCoW e story points) é salvo e pode ser exportado em **Markdown** ou **CSV** (Excel/Jira).
+- **Gerar plano de teste**: cada história vira um caso (Quando → passos, Então → resultado esperado).
+
+### Integração MCP
+- Cadastre o servidor MCP oficial (transporte *Streamable HTTP*): URL, token Bearer e cabeçalhos (guardados **criptografados**).
+- *Testar conexão* faz o handshake e lista as ferramentas; o formulário de argumentos é montado a partir do schema da ferramenta.
+- *Buscar casos oficiais* mostra a prévia; os escolhidos são importados para um plano novo/existente,
+  guardando o ID oficial (`referencia`) para não duplicar em importações futuras.
+- Dentro de um plano de teste, o botão **Importar casos oficiais (MCP)** traz os casos direto para aquele plano.
+- O mapeamento aceita campos em português ou inglês (`titulo/title`, `passos/steps`, `resultado_esperado/expected_result`…)
+  e listas em `casos`, `test_cases`, `items`, `data`… ou em `structuredContent`.
+
 ## Arquitetura (backend)
 
 ```
@@ -63,21 +206,35 @@ backend/src/
 │   │   ├── Enums/StatusPlano.php            # rascunho → em_execucao → concluido
 │   │   ├── ValueObjects/ResumoExecucao.php  # totais e percentuais
 │   │   └── Repositories/PlanoTesteRepositoryInterface.php
-│   ├── CasoTeste/  (Entities, Enums/Prioridade, Repositories)
-│   └── Execucao/   (Entities, Enums/ResultadoExecucao, Repositories)
+│   ├── CasoTeste/  (Entities, Enums/Prioridade|OrigemCaso, Repositories)
+│   ├── Execucao/   (Entities, Enums/ResultadoExecucao, Repositories)
+│   ├── Modulo/          # módulo + tag de departamento
+│   ├── RegraNegocio/    # regra, fluxo PM/PO, ExtratorMarcadores (tags -> casos)
+│   ├── Cofre/           # Documento, Categoria, Arquivo
+│   ├── Backlog/         # Backlog, PadraoBacklog, Montador de prompt, Interpretador da resposta
+│   └── IntegracaoMcp/   # ConexaoMcp, MapeadorCasosExternos
 ├── Application/                 # casos de uso (orquestram domínio + repositórios)
 │   ├── Shared/TransactionManagerInterface.php
 │   ├── PlanoTeste/  DTOs, Services/ResultadosDoPlano, UseCases/{Criar,Atualizar,Obter,Listar,Excluir,AlterarStatus}
 │   ├── CasoTeste/   DTOs, UseCases/{Adicionar,Atualizar,Remover}CasoTeste
-│   └── Execucao/    DTOs, UseCases/{RegistrarExecucao,ListarExecucoesDoCaso}
+│   ├── Execucao/    DTOs, UseCases/{RegistrarExecucao,ListarExecucoesDoCaso}
+│   ├── CasoTeste/Services/CriadorCasosEmPlano.php  # regra/MCP/backlog -> casos (sem duplicar)
+│   ├── Modulo, RegraNegocio, Cofre, Backlog, IntegracaoMcp/UseCases
+│   ├── Backlog/Ports/GeradorBacklogInterface.php     # porta da IA
+│   └── IntegracaoMcp/Ports/ClienteMcpInterface.php   # porta do MCP
 ├── Infrastructure/              # detalhes técnicos
 │   ├── Persistence/Eloquent/Models/        # models Eloquent (só persistência)
 │   ├── Persistence/Eloquent/Repositories/  # implementações dos repositórios + mapeamento ↔ entidades
 │   ├── Persistence/LaravelTransactionManager.php
+│   ├── Storage/ArmazenamentoLocal.php        # arquivos do cofre
+│   ├── IA/ClaudeGeradorBacklog.php           # Messages API do Claude
+│   ├── Mcp/ClienteMcpHttp.php                # cliente MCP Streamable HTTP (JSON e SSE)
 │   └── Providers/DomainServiceProvider.php  # bind interface → implementação
-└── Interfaces/Http/             # entrada HTTP
-    ├── Controllers/             # finos: Request → DTO → caso de uso → JSON
-    └── Requests/                # validação de formato (FormRequest)
+└── Interfaces/                  # entradas
+    ├── Mcp/                     # servidor MCP para o Claude: ServidorMcp (JSON-RPC), RegistroFerramentas, McpController
+    └── Http/                    # API REST usada pelo frontend
+        ├── Controllers/         # finos: Request → DTO → caso de uso → JSON
+        └── Requests/            # validação de formato (FormRequest)
 ```
 
 Dependências só apontam para dentro: `Interfaces → Application → Domain` e `Infrastructure → Domain/Application`.
@@ -90,7 +247,10 @@ O domínio não conhece Laravel nem Eloquent (os testes unitários dele rodam se
 - O resultado atual de um caso é o da última execução; o histórico completo fica guardado.
 
 **Tabelas (migrations em `backend/database/migrations`)**
-`planos_teste` 1─N `casos_teste` 1─N `execucoes_teste` (exclusão em cascata).
+- `planos_teste` 1─N `casos_teste` (+ `origem`, `referencia`) 1─N `execucoes_teste`
+- `modulos` 1─N `regras_negocio` 1─N `regras_negocio_versoes`
+- `categorias_documento` 1─N `documentos` N─1 `modulos` / `regras_negocio`
+- `padroes_backlog` 1─N `backlogs` · `conexoes_mcp`
 
 ## API
 
@@ -109,14 +269,25 @@ O domínio não conhece Laravel nem Eloquent (os testes unitários dele rodam se
 | GET    | /api/casos/{id}/execucoes         | histórico de execuções            |
 | POST   | /api/casos/{id}/execucoes         | registra execução                 |
 
+### Novas rotas da API
+
+| Recurso | Rotas |
+|---|---|
+| Módulos | `GET/POST /api/modulos`, `PUT/DELETE /api/modulos/{id}` |
+| Regras | `GET/POST /api/regras`, `GET/PUT/DELETE /api/regras/{id}`, `POST /api/regras/analisar`, `POST /api/regras/{id}/fluxo/{enviar\|retornar\|reabrir}`, `POST /api/regras/{id}/parecer`, `GET /api/regras/{id}/versoes`, `POST /api/regras/{id}/gerar-plano` |
+| Cofre | `GET/POST/PUT/DELETE /api/cofre/categorias`, `GET/POST /api/cofre/documentos` (multipart), `PUT/DELETE /api/cofre/documentos/{id}`, `GET /api/cofre/documentos/{id}/download` |
+| Backlog | `GET /api/backlog/configuracao`, `GET/POST/PUT/DELETE /api/backlog/padroes`, `GET/POST /api/backlogs`, `GET/DELETE /api/backlogs/{id}`, `POST /api/backlogs/{id}/resposta`, `POST /api/backlogs/{id}/gerar-plano` |
+| MCP | `GET/POST /api/mcp/conexoes`, `PUT/DELETE /api/mcp/conexoes/{id}`, `POST /api/mcp/conexoes/{id}/testar`, `POST /api/mcp/conexoes/{id}/casos`, `POST /api/mcp/conexoes/{id}/importar` |
+
 ## Frontend
 
 ```
 frontend/src/
 ├── api/          # client fetch + planoTesteApi (todas as chamadas)
 ├── types/        # tipos espelhando a API
-├── components/   # Modal, formulários, badges, barra de resumo, painel de execução
-└── pages/        # PlanosPage (lista) e PlanoDetalhePage (casos + execução)
+├── lib/          # markdown (render das tags), utilidades (diff, export)
+├── components/   # Modal, abas, upload, destino de plano, ImportadorMcp, editor da regra…
+└── pages/        # Planos, Regras/Regra, Cofre, Backlogs/BacklogNovo/BacklogDetalhe, IntegracaoMcp, Modulos
 ```
 
 O Vite faz proxy de `/api` para o container da API, então não há configuração de CORS.

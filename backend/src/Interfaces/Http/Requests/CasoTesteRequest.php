@@ -22,6 +22,7 @@ class CasoTesteRequest extends FormRequest
             'resultado_esperado' => ['required', 'string'],
             'prioridade' => ['required', Rule::enum(Prioridade::class)],
             'ordem' => ['nullable', 'integer', 'min:0'],
+            'modulo_id' => ['nullable', 'integer', 'exists:modulos,id'],
         ];
     }
 }

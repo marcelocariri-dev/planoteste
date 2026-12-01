@@ -31,6 +31,7 @@ final class AdicionarCasoTeste
             prioridade: $dados->prioridade,
             preCondicoes: $dados->preCondicoes,
             ordem: $dados->ordem ?? $this->casos->proximaOrdem($planoId),
+            moduloId: $dados->moduloId,
         );
 
         return $this->casos->salvar($caso)->toArray();
