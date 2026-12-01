@@ -7,6 +7,7 @@ import { mcpApi, moduloApi } from '../api/produtoApi';
 import { PrioridadeBadge, ResultadoBadge, StatusBadge } from '../components/Badges';
 import { CasoForm } from '../components/CasoForm';
 import { ExecucaoPainel } from '../components/ExecucaoPainel';
+import { BotaoCopiarCaso } from '../components/BotaoCopiarCaso';
 import { BarraEmpilhada, COR, LegendaResultados, Rosca, segmentosDoResumo } from '../components/Graficos';
 import { ImportadorMcp } from '../components/ImportadorMcp';
 import { Modal } from '../components/Modal';
@@ -191,6 +192,7 @@ export function PlanoDetalhePage() {
                 <option key={x} value={x}>{ROTULO_RESULTADO[x]}</option>
               ))}
             </select>
+            <BotaoCopiarCaso className="btn" casos={casos} rotulo={`Copiar ${filtro ? 'filtrados' : 'todos'}`} />
             {!concluido && conexoesMcp.some((c) => c.ativo) && (
               <button className="btn" onClick={() => setModal({ tipo: 'mcp' })}><Download size={16} /> Importar oficiais (MCP)</button>
             )}
@@ -234,6 +236,7 @@ export function PlanoDetalhePage() {
                       <button className="btn btn-pequeno" onClick={() => setModal({ tipo: 'executar', casoId: c.id })}>
                         <Play size={13} fill="currentColor" /> {concluido ? 'Ver' : 'Executar'}
                       </button>
+                      <BotaoCopiarCaso icone casos={[c]} />
                       {!concluido && (
                         <>
                           <button className="btn-icone" title="Editar" onClick={() => setModal({ tipo: 'editarCaso', caso: c })}><Pencil size={18} /></button>

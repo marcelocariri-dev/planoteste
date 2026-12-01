@@ -1,3 +1,4 @@
+import { BotaoCopiarCaso } from './BotaoCopiarCaso';
 import { Ban, Check, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { planoTesteApi } from '../api/planoTesteApi';
@@ -50,6 +51,7 @@ export function ExecucaoPainel({ caso, podeExecutar, onRegistrado }: Props) {
   return (
     <div className="execucao">
       <section className="caso-detalhe">
+        <div className="acoes-linha" style={{ justifyContent: 'flex-end' }}><BotaoCopiarCaso casos={[caso]} rotulo="Copiar caso" /></div>
         {caso.pre_condicoes && (<><h4>Pré-condições</h4><p className="pre">{caso.pre_condicoes}</p></>)}
         <h4>Passos</h4>
         <p className="pre">{caso.passos}</p>
