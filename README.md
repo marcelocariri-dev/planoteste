@@ -193,6 +193,13 @@ na sua máquina). Requisições vindas de páginas de outros sites são recusada
   MoSCoW e story points) é salvo e pode ser exportado em **Markdown** ou **CSV** (Excel/Jira).
 - **Gerar plano de teste**: cada história vira um caso (Quando → passos, Então → resultado esperado).
 
+### Agentes de IA (qualquer IA com acesso a MCP)
+Tela **Agentes de IA**: cadastre um provedor (Claude/Anthropic ou GPT/compatível com a Responses API; chave criptografada),
+escolha uma ou mais conexões MCP e faça um pedido. A **IA** conecta no MCP por conta própria (conector MCP da Anthropic,
+`mcp-client-2025-11-20`, ou tool `mcp` da OpenAI), usando o token/login OAuth da conexão, então só funciona com servidores
+públicos em HTTPS. Com "casos estruturados" marcado, a resposta vira casos candidatos e é importada no plano como qualquer
+caso MCP (sem duplicar).
+
 ### Integração MCP
 - Cadastre o servidor MCP oficial (transporte *Streamable HTTP*): URL, token Bearer e cabeçalhos (guardados **criptografados**).
 - **Login OAuth (ex.: Brainiac):** servidores que respondem `401` mesmo com token usam OAuth 2.1. Na conexão, use

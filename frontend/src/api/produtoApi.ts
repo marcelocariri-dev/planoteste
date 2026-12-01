@@ -1,7 +1,7 @@
 import { request, upload } from './client';
 import type {
   AnaliseRegra, Backlog, BacklogResumo, BuscaCasosMcp, CasoCandidato, Categoria, ConexaoMcp, Documento, Modulo,
-  ModuloInput, PadraoBacklog, Regra, RegraResumo, ResultadoImportacao, TesteMcp, VersaoRegra,
+  ModuloInput, PadraoBacklog, ProvedorIa, Regra, RegraResumo, RespostaIa, ResultadoImportacao, TesteMcp, VersaoRegra,
 } from '../types';
 
 const qs = (p: Record<string, string | number | boolean | null | undefined>) => {
@@ -102,4 +102,20 @@ export const mcpApi = {
     request<BuscaCasosMcp>('POST', `/mcp/conexoes/${id}/casos`, { ferramenta, ...(argumentos ? { argumentos } : {}) }),
   importar: (id: number, casos: CasoCandidato[], planoId: number | null, novoPlano: { nome: string } | null) =>
     request<ResultadoImportacao>('POST', `/mcp/conexoes/${id}/importar`, { casos, plano_id: planoId, novo_plano: novoPlano }),
+};
+
+export interface ProvedorIaInput {
+  nome: string;
+  tipo: 'anthropic' | 'openai';
+  modelo: string;
+  api_key?: string;
+  base_url?: string | null;
+  ativo: boolean;
+}
+
+export const iaApi = {
+  listar: () => request<ProvedorIa[]>('GET', '/ia/provedores'),
+  salvar: (id: number | null, d: ProvedorIaInput) => request<ProvedorIa>(id ? 'PUT' : 'POST', id ? `/ia/provedores/${id}` : '/ia/provedores', d),
+  excluir: (id: number) => request<void>('DELETE', `/ia/provedores/${id}`),
+  consultar: (d: { provedor_id: number; conexao_ids: number[]; prompt: string; extrair_casos: boolean }) => request<RespostaIa>('POST', '/ia/consultar', d),
 };

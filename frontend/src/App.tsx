@@ -1,9 +1,10 @@
-import { Archive, Boxes, Bot, ClipboardList, FileCheck2, Plug, SquareCheck, SquareKanban, type LucideIcon } from 'lucide-react';
+import { Archive, Boxes, Bot, BrainCircuit, ClipboardList, FileCheck2, Plug, SquareCheck, SquareKanban, type LucideIcon } from 'lucide-react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { BacklogDetalhePage } from './pages/BacklogDetalhePage';
 import { BacklogNovoPage } from './pages/BacklogNovoPage';
 import { BacklogsPage } from './pages/BacklogsPage';
 import { CofrePage } from './pages/CofrePage';
+import { AgentesIaPage } from './pages/AgentesIaPage';
 import { ConectarClaudePage } from './pages/ConectarClaudePage';
 import { IntegracaoMcpPage } from './pages/IntegracaoMcpPage';
 import { ModulosPage } from './pages/ModulosPage';
@@ -22,7 +23,7 @@ const MENU: { secao: string; itens: { to: string; rotulo: string; icone: LucideI
     ],
   },
   { secao: 'Documentos', itens: [{ to: '/cofre', rotulo: 'Cofre de documentos', icone: Archive }] },
-  { secao: 'Integrações', itens: [{ to: '/integracao-mcp', rotulo: 'Integração MCP', icone: Plug }, { to: '/conectar-claude', rotulo: 'Conectar Claude', icone: Bot }] },
+  { secao: 'Integrações', itens: [{ to: '/integracao-mcp', rotulo: 'Integração MCP', icone: Plug }, { to: '/agentes-ia', rotulo: 'Agentes de IA', icone: BrainCircuit }, { to: '/conectar-claude', rotulo: 'Conectar Claude', icone: Bot }] },
   { secao: 'Configuração', itens: [{ to: '/modulos', rotulo: 'Módulos', icone: Boxes }] },
 ];
 
@@ -58,6 +59,7 @@ export function App() {
             <Route path="/backlog/novo" element={<BacklogNovoPage />} />
             <Route path="/backlog/:id" element={<BacklogDetalhePage />} />
             <Route path="/integracao-mcp" element={<IntegracaoMcpPage />} />
+            <Route path="/agentes-ia" element={<AgentesIaPage />} />
             <Route path="/conectar-claude" element={<ConectarClaudePage />} />
             <Route path="/modulos" element={<ModulosPage />} />
             <Route path="*" element={<p>Página não encontrada. <Link to="/" className="link">Voltar</Link></p>} />

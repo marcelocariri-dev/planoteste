@@ -49,6 +49,7 @@ export function ConectarClaudePage() {
       model: 'claude-sonnet-5-5', max_tokens: 1024,
       messages: [{ role: 'user', content: 'Mostre o resumo de qualidade dos planos de teste.' }],
       mcp_servers: [{ type: 'url', url, name: 'plano-teste', ...(token ? { authorization_token: token } : {}) }],
+      tools: [{ type: 'mcp_toolset', mcp_server_name: 'plano-teste' }],
     }, null, 2);
     return { code, mcpJson, desktop, api };
   }, [url, token, auth]);
@@ -144,7 +145,7 @@ export function ConectarClaudePage() {
 
         {alvo === 'api' && (
           <>
-            <p>Na API de mensagens, o servidor é informado em <code>mcp_servers</code> (precisa de URL pública HTTPS). Confira na documentação o cabeçalho <code>anthropic-beta</code> do conector MCP em uso.</p>
+            <p>Na API de mensagens, o servidor é informado em <code>mcp_servers</code> (precisa de URL pública HTTPS) junto com um <code>mcp_toolset</code> em <code>tools</code>. Envie o cabeçalho <code>anthropic-beta: mcp-client-2025-11-20</code>.</p>
             <Codigo texto={textos.api} />
           </>
         )}

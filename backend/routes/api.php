@@ -82,6 +82,13 @@ Route::post('/mcp/conexoes/{id}/testar', [IntegracaoMcpController::class, 'testa
 Route::post('/mcp/conexoes/{id}/casos', [IntegracaoMcpController::class, 'buscarCasos'])->whereNumber('id');
 Route::post('/mcp/conexoes/{id}/importar', [IntegracaoMcpController::class, 'importar'])->whereNumber('id');
 
+// ---------------- Agentes de IA com acesso a MCP (Claude, GPT ou compatível)
+Route::get('/ia/provedores', [Src\Interfaces\Http\Controllers\IaController::class, 'index']);
+Route::post('/ia/provedores', [Src\Interfaces\Http\Controllers\IaController::class, 'store']);
+Route::put('/ia/provedores/{id}', [Src\Interfaces\Http\Controllers\IaController::class, 'update'])->whereNumber('id');
+Route::delete('/ia/provedores/{id}', [Src\Interfaces\Http\Controllers\IaController::class, 'destroy'])->whereNumber('id');
+Route::post('/ia/consultar', [Src\Interfaces\Http\Controllers\IaController::class, 'consultar']);
+
 // ---------------- Servidor MCP (Claude Desktop / Claude Code -> este sistema)
 Route::post('/mcp', [Src\Interfaces\Mcp\McpController::class, 'post']);
 Route::get('/mcp', [Src\Interfaces\Mcp\McpController::class, 'get']);

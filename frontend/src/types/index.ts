@@ -294,3 +294,20 @@ export interface BuscaCasosMcp {
   casos: CasoCandidato[];
   texto_bruto: string;
 }
+
+// ---------------- Agentes de IA
+export interface ProvedorIa {
+  id: number;
+  nome: string;
+  tipo: 'anthropic' | 'openai';
+  modelo: string;
+  base_url: string | null;
+  ativo: boolean;
+  possui_chave: boolean;
+}
+
+export interface RespostaIa {
+  texto: string;
+  ferramentas: string[];
+  casos: CasoCandidato[] | null;
+}
