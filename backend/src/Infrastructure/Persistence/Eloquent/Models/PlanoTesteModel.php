@@ -9,7 +9,10 @@ class PlanoTesteModel extends Model
 {
     protected $table = 'planos_teste';
 
-    protected $fillable = ['nome', 'descricao', 'projeto', 'versao', 'responsavel', 'status'];
+    protected $fillable = ['nome', 'descricao', 'projeto', 'versao', 'responsavel', 'status',
+        'tipo', 'referencia_externa', 'origem_externa', 'analise', 'criterios_aceite', 'etapa', 'parecer', 'rastreabilidade'];
+
+    protected $casts = ['criterios_aceite' => 'array', 'rastreabilidade' => 'array'];
 
     public function casos(): HasMany
     {

@@ -8,6 +8,7 @@ enum OrigemCaso: string
     case REGRA = 'regra';
     case MCP = 'mcp';
     case BACKLOG = 'backlog';
+    case CORRECAO = 'correcao';
 
     public function rotulo(): string
     {
@@ -16,6 +17,7 @@ enum OrigemCaso: string
             self::REGRA => 'Regra de negócio',
             self::MCP => 'MCP (oficial)',
             self::BACKLOG => 'Product backlog',
+            self::CORRECAO => 'Validação de correção',
         };
     }
 }

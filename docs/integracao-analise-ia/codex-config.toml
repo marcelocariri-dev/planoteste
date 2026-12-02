@@ -1,0 +1,6 @@
+# Acrescente ao ~/.codex/config.toml
+[mcp_servers.plano-teste]
+url = "http://localhost:8090/api/mcp"
+# Se MCP_TOKEN estiver definido no .env do Plano de Teste, descomente
+# (e exporte PLANO_TESTE_MCP_TOKEN no shell do Codex):
+# bearer_token_env_var = "PLANO_TESTE_MCP_TOKEN"

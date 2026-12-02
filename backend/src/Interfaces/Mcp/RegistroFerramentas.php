@@ -8,6 +8,9 @@ use Src\Application\CasoTeste\DTOs\CasoTesteDados;
 use Src\Application\CasoTeste\UseCases\AdicionarCasoTeste;
 use Src\Application\CasoTeste\UseCases\AtualizarCasoTeste;
 use Src\Application\Cofre\UseCases\GerenciarCofre;
+use Src\Application\Correcao\UseCases\AvaliarCriteriosCorrecao;
+use Src\Application\Correcao\UseCases\ObterCorrecao;
+use Src\Application\Correcao\UseCases\RegistrarValidacaoCorrecao;
 use Src\Application\Execucao\DTOs\RegistrarExecucaoDados;
 use Src\Application\Execucao\UseCases\ListarExecucoesDoCaso;
 use Src\Application\Execucao\UseCases\RegistrarExecucao;
@@ -25,6 +28,9 @@ use Src\Domain\CasoTeste\Repositories\CasoTesteRepositoryInterface;
 use Src\Domain\Cofre\Repositories\CategoriaRepositoryInterface;
 use Src\Domain\Execucao\Enums\ResultadoExecucao;
 use Src\Domain\Modulo\Repositories\ModuloRepositoryInterface;
+use Src\Domain\PlanoTeste\Entities\PlanoTeste;
+use Src\Domain\PlanoTeste\Enums\EtapaCorrecao;
+use Src\Domain\PlanoTeste\Enums\OrigemExterna;
 use Src\Domain\PlanoTeste\Enums\StatusPlano;
 use Src\Domain\RegraNegocio\Enums\StatusRegra;
 use Src\Domain\RegraNegocio\Enums\TipoRegra;
@@ -32,6 +38,8 @@ use Src\Domain\Shared\Exceptions\DomainException;
 use Src\Domain\Shared\Exceptions\EntidadeNaoEncontradaException;
 use Src\Domain\Shared\Support\Texto;
 use Src\Infrastructure\Documentos\ExtratorTexto;
+use Src\Interfaces\Http\Requests\AvaliarCriteriosRequest;
+use Src\Interfaces\Http\Requests\RegistrarCorrecaoRequest;
 
 /**
  * Ferramentas e prompts que o servidor MCP expõe ao Claude.
@@ -486,6 +494,75 @@ final class RegistroFerramentas
                 ['backlog_id' => ['required', 'integer'], 'plano_id' => ['nullable', 'integer'], 'historias' => ['nullable', 'array'], 'historias.*' => ['string']],
                 false,
                 fn (array $a) => app(GerenciarBacklog::class)->gerarPlano($a['backlog_id'], $a['plano_id'] ?? null, $a['historias'] ?? null)),
+
+            // ---------- validação de correção (fluxo da IA de análise)
+            $this->nova('registrar_validacao_correcao', 'Registrar validação de correção',
+                'Use depois que a IA analisou o ticket (SoftFlow/Painel Report, Brainiac) e definiu como validar a correção. Gera (ou atualiza) o plano de teste de CORREÇÃO do ticket, '
+                . 'com CRITÉRIOS DE ACEITE verificáveis e CASOS de teste ligados a eles (positivos, negativos e regressão). É idempotente por ticket: chamar de novo atualiza o plano, '
+                . 'mescla critérios (preservando os já avaliados) e não duplica casos. etapa=report grava a triagem (critérios pendentes + casos de reteste, com o parecer de triagem); '
+                . 'etapa=correcao (padrão) é a homologação. Depois de executar os testes, use registrar_execucao e avaliar_criterios_correcao. '
+                . 'NUNCA envie tokens, senhas ou dados pessoais/sensíveis de clientes.',
+                [
+                    'ticket' => self::texto('Número do ticket, ex.: #103073 (SoftFlow) ou FLOW-1234. Identifica o plano (idempotência)'),
+                    'titulo' => self::texto('Título curto da correção'),
+                    'origem' => self::opcoes(self::valores(OrigemExterna::class), 'Sistema do ticket. Padrão: softflow'),
+                    'etapa' => self::opcoes(self::valores(EtapaCorrecao::class), 'report (triagem) ou correcao (homologação). Padrão: correcao'),
+                    'parecer' => self::texto('Parecer da IA, ex.: "Bug confirmado para correção", "Aprovado no escopo testado", "Reprovado", "Inconclusivo para a entrega"'),
+                    'modulo' => self::texto('Tag do módulo (ex.: PDV). Opcional'),
+                    'analise' => self::texto('Análise da IA em markdown (causa, correção, riscos), sem dados sensíveis'),
+                    'responsavel' => self::texto('Responsável'),
+                    'rastreabilidade' => [
+                        'type' => 'object',
+                        'description' => 'Opcional. Chaves: ' . implode(', ', PlanoTeste::CAMPOS_RASTREABILIDADE) . ' (valores texto; omita o que não souber).',
+                        'properties' => array_fill_keys(PlanoTeste::CAMPOS_RASTREABILIDADE, ['type' => 'string']),
+                    ],
+                    'criterios_aceite' => ['type' => 'array', 'minItems' => 1, 'description' => 'Critérios observáveis e verificáveis. Sem código, são numerados CA-01, CA-02...', 'items' => ['anyOf' => [
+                        ['type' => 'string'],
+                        ['type' => 'object', 'properties' => ['codigo' => self::texto('CA-01'), 'descricao' => self::texto('Critério verificável')], 'required' => ['descricao']],
+                    ]]],
+                    'casos' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 100, 'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'numero' => self::texto('Número do caso, ex.: CT-01 (usado para não duplicar)'),
+                            'titulo' => self::texto('Cenário (máx. 200)'),
+                            'pre_condicoes' => self::texto('Estado necessário antes do teste'),
+                            'passos' => self::texto('Passos numerados, um por linha'),
+                            'resultado_esperado' => self::texto('Resultado verificável'),
+                            'prioridade' => self::opcoes(self::valores(Prioridade::class), 'Padrão: media'),
+                            'criterios' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Códigos dos critérios cobertos, ex.: ["CA-01"]'],
+                        ],
+                        'required' => ['titulo', 'passos', 'resultado_esperado'],
+                    ]],
+                ],
+                ['ticket', 'titulo', 'criterios_aceite', 'casos'],
+                RegistrarCorrecaoRequest::regras(), false,
+                fn (array $a) => app(RegistrarValidacaoCorrecao::class)->executar($a)),
+
+            $this->nova('avaliar_criterios_correcao', 'Avaliar critérios de aceite da correção',
+                'Marca critérios de aceite de um plano de correção como atendido/não atendido, com a evidência (ex.: link do relatório ou artefato). Devolve o plano com o veredito '
+                . '(aprovada = Aprovado no escopo testado, reprovada = Reprovado, pendente = Inconclusivo).',
+                [
+                    'plano_id' => self::inteiro('ID do plano de correção'),
+                    'avaliacoes' => ['type' => 'array', 'minItems' => 1, 'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'codigo' => self::texto('Código do critério, ex.: CA-01'),
+                            'atendido' => ['type' => 'boolean', 'description' => 'true = atendido; false = não atendido'],
+                            'evidencia' => self::texto('Evidência objetiva (resultado observado, link do relatório). Sem dados sensíveis'),
+                        ],
+                        'required' => ['codigo', 'atendido'],
+                    ]],
+                    'avaliado_por' => self::texto('Quem avaliou. Padrão: Claude (MCP)'),
+                ],
+                ['plano_id', 'avaliacoes'],
+                ['plano_id' => ['required', 'integer']] + AvaliarCriteriosRequest::regras(), false,
+                fn (array $a) => app(AvaliarCriteriosCorrecao::class)->executar($a['plano_id'], $a['avaliacoes'], $a['avaliado_por'] ?? null)),
+
+            $this->nova('obter_correcao', 'Obter plano de correção',
+                'Plano de correção por ticket (ou plano_id): análise, parecer, rastreabilidade, critérios de aceite com status/evidência, casos com o último resultado e veredito.',
+                ['ticket' => self::texto('Ticket do plano, ex.: #103073'), 'plano_id' => self::inteiro('ID do plano (alternativa ao ticket)')],
+                [], ['ticket' => ['nullable', 'string'], 'plano_id' => ['nullable', 'integer']], true,
+                fn (array $a) => app(ObterCorrecao::class)->executar($a['plano_id'] ?? null, $a['ticket'] ?? null)),
         ];
 
         $mapa = [];
@@ -513,6 +590,12 @@ final class RegistroFerramentas
                     ['name' => 'modulo', 'description' => 'Tag do módulo', 'required' => true],
                     ['name' => 'orientacoes', 'description' => 'Objetivo, MVP, restrições', 'required' => false],
                 ]],
+            ['name' => 'validar_correcao', 'title' => 'Validar correção de um ticket',
+                'description' => 'Roteiro para validar uma correção: ler o ticket e o conhecimento, definir critérios de aceite, escrever casos, registrar o plano, executar e avaliar.',
+                'arguments' => [['name' => 'ticket', 'description' => 'Número do ticket (ex.: #103073)', 'required' => true]]],
+            ['name' => 'analisar_report', 'title' => 'Analisar report de um ticket',
+                'description' => 'Analisa o report (sem alterar nada) e, só se eu pedir ou o bug for confirmado, registra o plano de triagem com critérios de aceite.',
+                'arguments' => [['name' => 'ticket', 'description' => 'Número do ticket (ex.: #103073)', 'required' => true]]],
         ];
     }
 
@@ -539,6 +622,25 @@ final class RegistroFerramentas
                 2. Gere épicos (EP-01...) > histórias (US-01... "Como / Quero / Para", INVEST) > 2 a 6 critérios de aceite em Gherkin,
                    prioridade MoSCoW e story points (1, 2, 3, 5, 8, 13). Registre dúvidas e riscos em observações.
                 3. Mostre o backlog e, após minha confirmação, salve com salvar_backlog.
+                TXT,
+            'validar_correcao' => <<<TXT
+                Valide a correção do ticket {$this->arg($args, 'ticket')}.
+                1. Leia o ticket (ferramentas de tickets que você tiver, ex.: SoftFlow/Painel Report/Flow) e o conhecimento da empresa no Brainiac (vault de engenharia), com as ferramentas que estiverem disponíveis.
+                2. Analise a causa do problema e o que a correção alterou.
+                3. Defina critérios de aceite OBSERVÁVEIS e verificáveis (cada um deve poder ser marcado como atendido ou não atendido).
+                4. Escreva casos de teste: positivos, negativos e de regressão, cada um ligado aos critérios que cobre (campo criterios, ex.: ["CA-01"]).
+                5. Chame registrar_validacao_correcao (ticket={$this->arg($args, 'ticket')}, etapa=correcao). É idempotente por ticket: pode ser chamada de novo para ajustar.
+                6. Depois de executar os testes, registre cada resultado com registrar_execucao e avalie os critérios com avaliar_criterios_correcao (evidência = resultado observado ou link do relatório).
+                7. Informe o veredito (Aprovado no escopo testado | Reprovado | Inconclusivo), o resumo dos critérios e o link do plano.
+                Nunca envie tokens, senhas nem dados pessoais de clientes ao Plano de Teste.
+                TXT,
+            'analisar_report' => <<<TXT
+                Analise o report do ticket {$this->arg($args, 'ticket')}.
+                1. Leia o ticket e o conhecimento relacionado (Brainiac), reproduza/avalie o problema conforme seu processo e conclua se o bug está confirmado.
+                2. Apenas analise e me apresente o parecer. NÃO grave nada no Plano de Teste por conta própria.
+                3. Se eu pedir (ou se o bug for confirmado e o seu processo mandar registrar), chame registrar_validacao_correcao com etapa=report, o parecer de triagem
+                   (ex.: "Bug confirmado para correção"), critérios de aceite observáveis da futura correção (pendentes) e casos de reteste.
+                Nunca envie tokens, senhas nem dados pessoais de clientes ao Plano de Teste.
                 TXT,
             default => null,
         };

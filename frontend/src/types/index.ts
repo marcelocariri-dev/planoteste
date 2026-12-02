@@ -2,7 +2,7 @@ export type StatusPlano = 'rascunho' | 'em_execucao' | 'concluido';
 export type Prioridade = 'baixa' | 'media' | 'alta' | 'critica';
 export type Resultado = 'passou' | 'falhou' | 'bloqueado';
 export type ResultadoAtual = Resultado | 'nao_executado';
-export type OrigemCaso = 'manual' | 'regra' | 'mcp' | 'backlog';
+export type OrigemCaso = 'manual' | 'regra' | 'mcp' | 'backlog' | 'correcao';
 
 export interface Resumo {
   total: number;
@@ -26,7 +26,52 @@ export interface Plano {
   criado_em: string | null;
   atualizado_em: string | null;
   resumo?: Resumo;
+  tipo: TipoPlano;
+  tipo_rotulo: string;
+  referencia_externa: string | null;
+  origem_externa: string | null;
+  origem_externa_rotulo: string | null;
+  analise: string | null;
+  criterios_aceite: CriterioAceite[];
+  etapa: 'report' | 'correcao' | null;
+  etapa_rotulo: string | null;
+  parecer: string | null;
+  rastreabilidade: Record<string, string>;
+  veredito: Veredito | null;
 }
+
+export type TipoPlano = 'geral' | 'correcao';
+export type StatusCriterio = 'pendente' | 'atendido' | 'nao_atendido';
+
+export interface CriterioAceite {
+  codigo: string;
+  descricao: string;
+  status: StatusCriterio;
+  evidencia: string | null;
+  avaliado_em: string | null;
+  avaliado_por: string | null;
+}
+
+export interface Veredito {
+  valor: 'aprovada' | 'reprovada' | 'pendente';
+  rotulo: string;
+  resumo: {
+    criterios_total: number; atendidos: number; nao_atendidos: number; pendentes: number;
+    casos_total: number; casos_passou: number; casos_falhou: number; casos_bloqueado: number; casos_nao_executado: number;
+  };
+}
+
+export const ROTULO_RASTREABILIDADE: Record<string, string> = {
+  ambiente: 'Ambiente',
+  empresa: 'Empresa',
+  versao_prevista: 'Versão prevista',
+  versao_ambiente: 'Versão no ambiente',
+  brainiac_documento: 'Documento Brainiac',
+  brainiac_revisao: 'Revisão Brainiac',
+  repositorio: 'Repositório',
+  sha_ou_pr: 'SHA / PR',
+  relatorio: 'Relatório',
+};
 
 export interface Caso {
   id: number;

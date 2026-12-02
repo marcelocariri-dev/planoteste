@@ -53,7 +53,7 @@ class ServidorMcpTest extends TestCase
         }
         $this->assertTrue(collect($ferramentas)->firstWhere('name', 'listar_planos')['annotations']['readOnlyHint']);
 
-        $this->rpc('prompts/list')->assertJsonCount(3, 'result.prompts');
+        $this->rpc('prompts/list')->assertJsonCount(5, 'result.prompts');
         $this->assertStringContainsString('regra_id=7', $this->rpc('prompts/get', ['name' => 'casos_da_regra', 'arguments' => ['regra_id' => '7']])
             ->json('result.messages.0.content.text'));
 

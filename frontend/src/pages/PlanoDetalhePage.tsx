@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { planoTesteApi } from '../api/planoTesteApi';
 import { mcpApi, moduloApi } from '../api/produtoApi';
 import { PrioridadeBadge, ResultadoBadge, StatusBadge } from '../components/Badges';
+import { CorrecaoCard } from '../components/CorrecaoCard';
 import { CasoForm } from '../components/CasoForm';
 import { ExecucaoPainel } from '../components/ExecucaoPainel';
 import { BotaoCopiarCaso } from '../components/BotaoCopiarCaso';
@@ -130,6 +131,8 @@ export function PlanoDetalhePage() {
           </button>
         </div>
       </div>
+
+      {plano.tipo === 'correcao' && <CorrecaoCard plano={plano} onAlterado={carregar} />}
 
       {plano.descricao && <p className="descricao pre">{plano.descricao}</p>}
       {erro && <div className="alerta erro">{erro}</div>}

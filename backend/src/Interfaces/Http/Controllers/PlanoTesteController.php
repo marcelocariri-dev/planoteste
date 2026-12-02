@@ -19,7 +19,7 @@ class PlanoTesteController
     public function index(Request $request, ListarPlanosTeste $useCase): JsonResponse
     {
         return response()->json([
-            'data' => $useCase->executar($request->query('busca'), $request->query('status')),
+            'data' => $useCase->executar($request->query('busca'), $request->query('status'), $request->query('tipo')),
         ]);
     }
 

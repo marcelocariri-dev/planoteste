@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Src\Interfaces\Http\Controllers\BacklogController;
 use Src\Interfaces\Http\Controllers\CasoTesteController;
 use Src\Interfaces\Http\Controllers\CofreController;
+use Src\Interfaces\Http\Controllers\CorrecaoController;
 use Src\Interfaces\Http\Controllers\ExecucaoController;
 use Src\Interfaces\Http\Controllers\IntegracaoMcpController;
 use Src\Interfaces\Http\Controllers\ModuloController;
@@ -13,6 +14,8 @@ use Src\Interfaces\Http\Controllers\RegraNegocioController;
 
 Route::get('/planos', [PlanoTesteController::class, 'index']);
 Route::post('/planos', [PlanoTesteController::class, 'store']);
+Route::post('/planos/correcao', [CorrecaoController::class, 'registrar']);
+Route::put('/planos/{id}/criterios', [CorrecaoController::class, 'avaliar'])->whereNumber('id');
 Route::get('/planos/{id}', [PlanoTesteController::class, 'show'])->whereNumber('id');
 Route::put('/planos/{id}', [PlanoTesteController::class, 'update'])->whereNumber('id');
 Route::delete('/planos/{id}', [PlanoTesteController::class, 'destroy'])->whereNumber('id');

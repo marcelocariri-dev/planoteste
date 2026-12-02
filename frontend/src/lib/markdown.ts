@@ -85,3 +85,8 @@ export function renderizarRegra(conteudo: string): string {
   html = html.replace(/(?:<p>)?@@CODIGO(\d+)@@(?:<\/p>)?/g, (_, n) => codigos[Number(n)] ?? '');
   return DOMPurify.sanitize(html);
 }
+
+/** Markdown comum (sem marcadores ":::") renderizado e sanitizado. */
+export function renderizarMarkdown(texto: string): string {
+  return DOMPurify.sanitize(marked.parse(texto, { async: false, gfm: true, breaks: true }) as string);
+}

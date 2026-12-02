@@ -2,10 +2,11 @@ import { request } from './client';
 import type { Caso, CasoInput, Execucao, ExecucaoInput, Plano, PlanoDetalhe, PlanoInput } from '../types';
 
 export const planoTesteApi = {
-  listarPlanos: (busca = '', status = '') => {
+  listarPlanos: (busca = '', status = '', tipo = '') => {
     const params = new URLSearchParams();
     if (busca) params.set('busca', busca);
     if (status) params.set('status', status);
+    if (tipo) params.set('tipo', tipo);
     const qs = params.toString();
     return request<Plano[]>('GET', `/planos${qs ? `?${qs}` : ''}`);
   },
@@ -15,6 +16,9 @@ export const planoTesteApi = {
   excluirPlano: (id: number) => request<void>('DELETE', `/planos/${id}`),
   concluirPlano: (id: number) => request<Plano>('POST', `/planos/${id}/concluir`),
   reabrirPlano: (id: number) => request<Plano>('POST', `/planos/${id}/reabrir`),
+
+  avaliarCriterios: (id: number, avaliacoes: { codigo: string; atendido: boolean; evidencia?: string | null }[]) =>
+    request<PlanoDetalhe>('PUT', `/planos/${id}/criterios`, { avaliacoes, avaliado_por: 'Painel web' }),
 
   adicionarCaso: (planoId: number, dados: CasoInput) => request<Caso>('POST', `/planos/${planoId}/casos`, dados),
   atualizarCaso: (id: number, dados: CasoInput) => request<Caso>('PUT', `/casos/${id}`, dados),

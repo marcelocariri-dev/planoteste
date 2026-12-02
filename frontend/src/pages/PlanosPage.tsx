@@ -36,6 +36,7 @@ function CardPlano({ p }: { p: Plano }) {
     <Link to={`/planos/${p.id}`} className="card">
       <div className="card-topo">
         <StatusBadge status={p.status} />
+        {p.tipo === 'correcao' && <span className="badge badge-correcao">Correção · {p.referencia_externa}</span>}
         {p.versao && <span className="muted">v{p.versao.replace(/^v/i, '')}</span>}
       </div>
       <h3>{p.nome}</h3>
@@ -55,6 +56,7 @@ export function PlanosPage() {
   const [planos, setPlanos] = useState<Plano[]>([]);
   const [busca, setBusca] = useState('');
   const [status, setStatus] = useState('');
+  const [tipo, setTipo] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [novo, setNovo] = useState(false);
@@ -68,13 +70,13 @@ export function PlanosPage() {
     const t = setTimeout(() => {
       setCarregando(true);
       planoTesteApi
-        .listarPlanos(busca, status)
+        .listarPlanos(busca, status, tipo)
         .then((p) => { setPlanos(p); setErro(''); })
         .catch(() => setErro('Não foi possível carregar os planos. A API está rodando?'))
         .finally(() => setCarregando(false));
     }, 250);
     return () => clearTimeout(t);
-  }, [busca, status]);
+  }, [busca, status, tipo]);
 
   const geral = useMemo(() => somar(todos), [todos]);
   const executados = geral.total - geral.nao_executado;
@@ -161,6 +163,14 @@ export function PlanosPage() {
             <option value="rascunho">Rascunho</option>
             <option value="em_execucao">Em execução</option>
             <option value="concluido">Concluído</option>
+          </select>
+        </label>
+        <label className="campo">
+          <span>Tipo</span>
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="">Todos os tipos</option>
+            <option value="geral">Geral</option>
+            <option value="correcao">Correção</option>
           </select>
         </label>
       </div>

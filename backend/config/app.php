@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // URL do frontend (links para os planos gerados pelo MCP)
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5180'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -9,7 +9,10 @@ interface PlanoTesteRepositoryInterface
     public function buscarPorId(int $id): ?PlanoTeste;
 
     /** @return PlanoTeste[] */
-    public function listar(?string $busca = null, ?string $status = null): array;
+    public function listar(?string $busca = null, ?string $status = null, ?string $tipo = null): array;
+
+    /** Plano de correção do ticket informado (sem diferenciar maiúsculas/minúsculas). */
+    public function buscarCorrecaoPorReferencia(string $referencia): ?PlanoTeste;
 
     public function salvar(PlanoTeste $plano): PlanoTeste;
 

@@ -26,6 +26,10 @@ Sistema "Plano de Teste" da equipe de QA/Produto. Conceitos:
   que podem ficar dentro de um caso; e xml/json, blocos de código com o conteúdo literal).
 - Cofre: documentos e normas técnicas por módulo/categoria (ler_documento devolve o texto de .txt/.md/.docx).
 - Product backlog: épicos > histórias (como_um/quero/para) > critérios de aceite em Gherkin, prioridade MoSCoW, story points.
+- Validação de correção: a IA de análise (que lê o ticket no SoftFlow/Flow e o conhecimento no Brainiac) grava aqui o plano de uma correção com
+  registrar_validacao_correcao (idempotente por ticket; etapa report = triagem, correcao = homologação), com critérios de aceite (CA-01...) e casos ligados a eles.
+  Depois de executar, use registrar_execucao e avaliar_criterios_correcao; obter_correcao devolve critérios, casos e o veredito
+  (Aprovado no escopo testado | Reprovado | Inconclusivo). Prompts: analisar_report e validar_correcao. Nunca envie tokens, senhas ou dados pessoais de clientes.
 Antes de criar algo, consulte o que já existe. Ao escrever casos, use passos numerados e resultados verificáveis.
 TXT;
 

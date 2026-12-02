@@ -107,7 +107,7 @@ Precisa do Node.js instalado no Windows (usa a ponte `mcp-remote`).
 
 O Docker do WSL publica a porta 8090 no Windows, então `localhost:8090` funciona dos dois lados.
 
-### Ferramentas disponíveis (22)
+### Ferramentas disponíveis (25)
 | Área | Ferramentas |
 |---|---|
 | Visão geral | `resumo_qualidade` |
@@ -116,8 +116,9 @@ O Docker do WSL publica a porta 8090 no Windows, então `localhost:8090` funcion
 | Regras de negócio | `listar_modulos`, `listar_regras`, `obter_regra`, `criar_regra`, `atualizar_regra`, `gerar_plano_da_regra` |
 | Cofre | `buscar_documentos`, `ler_documento` (texto de .txt/.md/.csv/.json/.xml/.docx) |
 | Backlog | `listar_backlogs`, `obter_backlog`, `salvar_backlog`, `gerar_plano_do_backlog` |
+| Validação de correção | `registrar_validacao_correcao`, `avaliar_criterios_correcao`, `obter_correcao` |
 
-Também há 3 **prompts** prontos (atalhos `/` no Claude): `casos_da_regra`, `analisar_falhas` e `gerar_backlog`.
+Também há 5 **prompts** prontos (atalhos `/` no Claude): `casos_da_regra`, `analisar_falhas`, `gerar_backlog`, `validar_correcao` e `analisar_report`.
 
 Nenhuma ferramenta apaga dados. Todas passam pelas mesmas regras de negócio da tela: plano concluído não muda,
 falha exige observação, regra em validação não é editada etc. Quando o Claude erra um argumento, o erro volta
@@ -130,6 +131,16 @@ na sua máquina). Requisições vindas de páginas de outros sites são recusada
 
 > O Claude no navegador (claude.ai) só conecta a servidores MCP com endereço público HTTPS; para ele seria
 > preciso publicar a API (ex.: túnel) e usar `MCP_TOKEN`.
+
+## Validação de correção (integração com o projeto de análise de IA)
+
+A IA do projeto de análise (Codex ou Claude Code, já autorizada no Brainiac e no SoftFlow) grava aqui, pelo MCP, o plano de
+uma correção: **critérios de aceite** (CA-01...), **casos** ligados a eles, análise, parecer e rastreabilidade. O plano é
+idempotente por ticket; depois dos testes a IA registra as execuções e avalia os critérios, e a tela mostra o **veredito**
+(Aprovado no escopo testado | Reprovado | Inconclusivo / pendente). O Plano de Teste não recebe nem guarda credenciais do Brainiac.
+Passo a passo, skill e config do MCP em [`docs/integracao-analise-ia/`](docs/integracao-analise-ia/README.md).
+
+Rotas: `POST /api/planos/correcao` (registrar), `PUT /api/planos/{id}/criterios` (avaliar), `GET /api/planos?tipo=correcao`.
 
 ## Funcionalidades novas em detalhe
 

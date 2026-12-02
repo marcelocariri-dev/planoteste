@@ -3,6 +3,7 @@
 namespace Src\Application\PlanoTeste\UseCases;
 
 use Src\Application\PlanoTeste\Services\ResultadosDoPlano;
+use Src\Application\PlanoTeste\Services\VeredictoDoPlano;
 use Src\Domain\PlanoTeste\Repositories\PlanoTesteRepositoryInterface;
 
 final class ListarPlanosTeste
@@ -10,15 +11,16 @@ final class ListarPlanosTeste
     public function __construct(
         private readonly PlanoTesteRepositoryInterface $planos,
         private readonly ResultadosDoPlano $resultados,
+        private readonly VeredictoDoPlano $veredito,
     ) {
     }
 
-    public function executar(?string $busca = null, ?string $status = null): array
+    public function executar(?string $busca = null, ?string $status = null, ?string $tipo = null): array
     {
         return array_map(function ($plano) {
-            $resumo = $this->resultados->carregar($plano->id())['resumo'];
+            ['casos' => $casos, 'resumo' => $resumo] = $this->resultados->carregar($plano->id());
 
-            return $plano->toArray() + ['resumo' => $resumo->toArray()];
-        }, $this->planos->listar($busca, $status));
+            return array_merge($plano->toArray(), ['veredito' => $this->veredito->calcular($plano, $casos)]) + ['resumo' => $resumo->toArray()];
+        }, $this->planos->listar($busca, $status, $tipo));
     }
 }
