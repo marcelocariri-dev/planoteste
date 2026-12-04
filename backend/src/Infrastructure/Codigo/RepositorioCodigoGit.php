@@ -305,7 +305,7 @@ final class RepositorioCodigoGit implements RepositorioCodigoInterface
             $args = ['grep', '-n', '-I', '--no-color'];
             $ignorarCaixa && $args[] = '-i';
             $args[] = $regex ? '-E' : '-F';
-            array_push($args, '-e', $termo, '--end-of-options', 'HEAD', '--');
+            array_push($args, '-e', $termo, 'HEAD', '--'); // termo vai em -e (nunca vira opção); --end-of-options não é aceito pelo git grep <= 2.43
             $spec !== null && $args[] = ':(literal)' . $spec;
 
             try {
