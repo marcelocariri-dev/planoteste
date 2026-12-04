@@ -14,6 +14,9 @@ interface PlanoTesteRepositoryInterface
     /** Plano de correção do ticket informado (sem diferenciar maiúsculas/minúsculas). */
     public function buscarCorrecaoPorReferencia(string $referencia): ?PlanoTeste;
 
+    /** Plano de teste (tipo release) da release informada. */
+    public function buscarPorRelease(int $releaseId): ?PlanoTeste;
+
     public function salvar(PlanoTeste $plano): PlanoTeste;
 
     public function excluir(int $id): void;

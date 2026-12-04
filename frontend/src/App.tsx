@@ -1,4 +1,4 @@
-import { Archive, Boxes, Bot, BrainCircuit, ClipboardList, FileCheck2, Plug, SquareCheck, SquareKanban, type LucideIcon } from 'lucide-react';
+import { Archive, Boxes, Bot, BrainCircuit, ClipboardList, FileCheck2, GitBranch, Plug, SquareCheck, SquareKanban, type LucideIcon } from 'lucide-react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { BacklogDetalhePage } from './pages/BacklogDetalhePage';
 import { BacklogNovoPage } from './pages/BacklogNovoPage';
@@ -10,11 +10,13 @@ import { IntegracaoMcpPage } from './pages/IntegracaoMcpPage';
 import { ModulosPage } from './pages/ModulosPage';
 import { PlanoDetalhePage } from './pages/PlanoDetalhePage';
 import { PlanosPage } from './pages/PlanosPage';
+import { ReleaseRedirect } from './pages/ReleaseRedirect';
+import { ReleasesPage } from './pages/ReleasesPage';
 import { RegraPage } from './pages/RegraPage';
 import { RegrasPage } from './pages/RegrasPage';
 
 const MENU: { secao: string; itens: { to: string; rotulo: string; icone: LucideIcon; fim?: boolean }[] }[] = [
-  { secao: 'Qualidade', itens: [{ to: '/', rotulo: 'Planos de teste', icone: ClipboardList, fim: true }] },
+  { secao: 'Qualidade', itens: [{ to: '/', rotulo: 'Planos de teste', icone: ClipboardList, fim: true }, { to: '/releases', rotulo: 'Releases', icone: GitBranch }] },
   {
     secao: 'Produto (PM | PO)',
     itens: [
@@ -52,6 +54,8 @@ export function App() {
           <Routes>
             <Route path="/" element={<PlanosPage />} />
             <Route path="/planos/:id" element={<PlanoDetalhePage />} />
+            <Route path="/releases" element={<ReleasesPage />} />
+            <Route path="/releases/:id" element={<ReleaseRedirect />} />
             <Route path="/regras" element={<RegrasPage />} />
             <Route path="/regras/:id" element={<RegraPage />} />
             <Route path="/cofre" element={<CofrePage />} />

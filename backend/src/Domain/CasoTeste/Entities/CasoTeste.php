@@ -4,6 +4,7 @@ namespace Src\Domain\CasoTeste\Entities;
 
 use Src\Domain\CasoTeste\Enums\OrigemCaso;
 use Src\Domain\CasoTeste\Enums\Prioridade;
+use Src\Domain\CasoTeste\ValueObjects\ParametrosCaso;
 use Src\Domain\Execucao\Enums\ResultadoExecucao;
 use Src\Domain\Shared\Exceptions\DomainException;
 
@@ -26,7 +27,9 @@ final class CasoTeste
         private OrigemCaso $origem = OrigemCaso::MANUAL,
         private ?string $referencia = null,
         private ?int $moduloId = null,
+        private ?ParametrosCaso $qa = null,
     ) {
+        $this->qa ??= new ParametrosCaso();
         $this->validar();
     }
 
@@ -41,9 +44,10 @@ final class CasoTeste
         OrigemCaso $origem = OrigemCaso::MANUAL,
         ?string $referencia = null,
         ?int $moduloId = null,
+        ?ParametrosCaso $qa = null,
     ): self {
         return new self(null, $planoId, trim($titulo), $preCondicoes, trim($passos), trim($resultadoEsperado), $prioridade, $ordem,
-            $origem, $referencia !== null ? mb_substr(trim($referencia), 0, 150) : null, $moduloId);
+            $origem, $referencia !== null ? mb_substr(trim($referencia), 0, 150) : null, $moduloId, $qa);
     }
 
     public static function restaurar(
@@ -58,8 +62,9 @@ final class CasoTeste
         OrigemCaso $origem = OrigemCaso::MANUAL,
         ?string $referencia = null,
         ?int $moduloId = null,
+        ?ParametrosCaso $qa = null,
     ): self {
-        return new self($id, $planoId, $titulo, $preCondicoes, $passos, $resultadoEsperado, $prioridade, $ordem, $origem, $referencia, $moduloId);
+        return new self($id, $planoId, $titulo, $preCondicoes, $passos, $resultadoEsperado, $prioridade, $ordem, $origem, $referencia, $moduloId, $qa);
     }
 
     public function atualizar(
@@ -70,7 +75,9 @@ final class CasoTeste
         ?string $preCondicoes,
         int $ordem,
         ?int $moduloId = null,
+        ?ParametrosCaso $qa = null,
     ): void {
+        $this->qa = $qa ?? $this->qa;
         $this->titulo = trim($titulo);
         $this->passos = trim($passos);
         $this->resultadoEsperado = trim($resultadoEsperado);
@@ -122,6 +129,7 @@ final class CasoTeste
     public function resultadoAtual(): ?ResultadoExecucao { return $this->resultadoAtual; }
     public function origem(): OrigemCaso { return $this->origem; }
     public function moduloId(): ?int { return $this->moduloId; }
+    public function qa(): ParametrosCaso { return $this->qa; }
     /** Identificador na origem: id do caso no sistema oficial (MCP), "regra:3:v2", "backlog:5:US-01"... */
     public function referencia(): ?string { return $this->referencia; }
 
@@ -142,6 +150,6 @@ final class CasoTeste
             'origem' => $this->origem->value,
             'origem_rotulo' => $this->origem->rotulo(),
             'referencia' => $this->referencia,
-        ];
+        ] + $this->qa->toArray();
     }
 }

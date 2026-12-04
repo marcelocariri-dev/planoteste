@@ -3,6 +3,7 @@
 namespace Src\Domain\RegraNegocio\ValueObjects;
 
 use Src\Domain\CasoTeste\Enums\Prioridade;
+use Src\Domain\CasoTeste\ValueObjects\ParametrosCaso;
 
 /** Caso de teste candidato, extraído de um marcador "caso" ou vindo de fonte externa (MCP). */
 final class CasoExtraido
@@ -17,6 +18,8 @@ final class CasoExtraido
         public readonly ?string $numero = null,
         /** @var string[] dúvidas marcadas dentro do caso (não vão para o plano) */
         public readonly array $duvidas = [],
+        /** parâmetros de QA do caso (tipo, técnica, risco, critérios...) quando a origem os informa */
+        public readonly ?ParametrosCaso $qa = null,
     ) {
     }
 

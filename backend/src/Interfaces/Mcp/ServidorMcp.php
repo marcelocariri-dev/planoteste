@@ -30,6 +30,14 @@ Sistema "Plano de Teste" da equipe de QA/Produto. Conceitos:
   registrar_validacao_correcao (idempotente por ticket; etapa report = triagem, correcao = homologação), com critérios de aceite (CA-01...) e casos ligados a eles.
   Depois de executar, use registrar_execucao e avaliar_criterios_correcao; obter_correcao devolve critérios, casos e o veredito
   (Aprovado no escopo testado | Reprovado | Inconclusivo). Prompts: analisar_report e validar_correcao. Nunca envie tokens, senhas ou dados pessoais de clientes.
+- Releases e hotfixes do Flow: o Plano de Teste NÃO fala com o Flow nem com o Brainiac; a IA (que tem SoftFlow e Brainiac) leva os dados. Prompts: planejar_release e fechar_release.
+  importar_casos_flow (casos "Aguardando Teste" lidos no SoftFlow; idempotente; versão X.YY.00 = release, NN>0 = hotfix) cria a release e o plano de teste dela com parâmetros de QA.
+  Para cada caso do Flow: analisar_commit_local (git local, somente leitura) -> registrar_analise_commit (fatos do git prevalecem; você complementa com o Brainiac: document_id e revision_id)
+  -> registrar_casos_flow (critérios CA-xx + casos com tipo/técnica/risco). obter_release devolve métricas e go/no-go sugerido (a decisão final é humana).
+  alterar_status_caso_flow muda o status de QA no plano e cria a pendência "no Flow" com a anotação pronta (aprovado->Concluido, reprovado->Retorno, bloqueado->Requisito Incompleto);
+  não há ferramenta de escrita no SoftFlow: um humano aplica e confirma com marcar_sincronizacao_flow.
+- Código do SoftcomShop (somente leitura): listar_repositorios_codigo, buscar_codigo, ler_arquivo_codigo, listar_arquivos_codigo, git_log_codigo, git_show_codigo; registre o que concluiu com registrar_consulta_codigo.
+  Arquivos sensíveis (clientes, .env, certificados, storage, chaves) são bloqueados. O repositório local pode estar desatualizado: peça git fetch no host.
 Antes de criar algo, consulte o que já existe. Ao escrever casos, use passos numerados e resultados verificáveis.
 TXT;
 

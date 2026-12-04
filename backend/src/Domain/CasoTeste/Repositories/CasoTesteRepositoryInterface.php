@@ -11,6 +11,9 @@ interface CasoTesteRepositoryInterface
     /** @return CasoTeste[] ordenados por ordem/id */
     public function listarPorPlano(int $planoId): array;
 
+    /** @return CasoTeste[] casos de teste ligados a um caso do Flow */
+    public function listarPorCasoFlow(int $casoFlowId): array;
+
     public function proximaOrdem(int $planoId): int;
 
     /** @return string[] referências já existentes no plano (para não importar duplicado) */

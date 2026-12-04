@@ -4,6 +4,7 @@ namespace Src\Application\CasoTeste\UseCases;
 
 use Src\Application\CasoTeste\DTOs\CasoTesteDados;
 use Src\Domain\CasoTeste\Repositories\CasoTesteRepositoryInterface;
+use Src\Domain\CasoTeste\ValueObjects\ParametrosCaso;
 use Src\Domain\PlanoTeste\Repositories\PlanoTesteRepositoryInterface;
 use Src\Domain\Shared\Exceptions\EntidadeNaoEncontradaException;
 
@@ -30,6 +31,7 @@ final class AtualizarCasoTeste
             $dados->preCondicoes,
             $dados->ordem ?? $caso->ordem(),
             $dados->moduloId,
+            $dados->qa !== [] ? ParametrosCaso::deArray($dados->qa + $caso->qa()->toArray()) : null,
         );
 
         return $this->casos->salvar($caso)->toArray();

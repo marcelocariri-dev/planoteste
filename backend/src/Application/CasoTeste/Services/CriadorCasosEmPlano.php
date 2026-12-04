@@ -73,6 +73,7 @@ final class CriadorCasosEmPlano
                     origem: $origem,
                     referencia: $ref,
                     moduloId: $moduloId,
+                    qa: $candidato->qa,
                 ));
                 $existentes[$ref] = true;
                 $criados++;

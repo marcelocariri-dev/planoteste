@@ -5,6 +5,7 @@ namespace Src\Application\CasoTeste\UseCases;
 use Src\Application\CasoTeste\DTOs\CasoTesteDados;
 use Src\Domain\CasoTeste\Entities\CasoTeste;
 use Src\Domain\CasoTeste\Repositories\CasoTesteRepositoryInterface;
+use Src\Domain\CasoTeste\ValueObjects\ParametrosCaso;
 use Src\Domain\PlanoTeste\Repositories\PlanoTesteRepositoryInterface;
 use Src\Domain\Shared\Exceptions\EntidadeNaoEncontradaException;
 
@@ -32,6 +33,7 @@ final class AdicionarCasoTeste
             preCondicoes: $dados->preCondicoes,
             ordem: $dados->ordem ?? $this->casos->proximaOrdem($planoId),
             moduloId: $dados->moduloId,
+            qa: $dados->qa !== [] ? ParametrosCaso::deArray($dados->qa) : null,
         );
 
         return $this->casos->salvar($caso)->toArray();

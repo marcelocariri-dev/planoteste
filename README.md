@@ -142,6 +142,43 @@ Passo a passo, skill e config do MCP em [`docs/integracao-analise-ia/`](docs/int
 
 Rotas: `POST /api/planos/correcao` (registrar), `PUT /api/planos/{id}/criterios` (avaliar), `GET /api/planos?tipo=correcao`.
 
+## Releases e hotfixes do Flow
+
+Planeja e acompanha o teste de uma **versão do Flow** (ex.: `3.08.00` = release, `3.07.02` = hotfix) com parâmetros profissionais de QA
+(ISTQB / IEEE 829): objetivo, escopo, critérios de entrada e saída, metas de execução e aprovação, limite de defeitos, risco (probabilidade x impacto),
+severidade do defeito, métricas calculadas e **Go/No-Go** (sugerido pelas métricas, decisão sempre humana). Pseudo-versões (BUG, MELHORIA…) viram releases do tipo `outro`, ocultas por padrão na tela.
+
+**Fluxo**
+
+1. No Claude (com os MCPs `plano-teste`, `softflow` e Brainiac), rode o prompt **`/planejar_release 3.07.02`**. Ele lê no SoftFlow os casos *Aguardando Teste* da versão,
+   importa a release (`importar_casos_flow`, idempotente), analisa o commit de cada caso (git local do SoftcomShop + Brainiac + leitura de código) e registra critérios de aceite,
+   casos de teste e consultas de código.
+2. Em **Releases** (`http://localhost:5180/releases`) escolha a versão. O detalhe do plano tem as abas *Visão geral* (parâmetros de QA, métricas, Go/No-Go e decisão),
+   *Casos do Flow*, *Análise de commit*, *Código*, *Sincronização Flow* e *Critérios*.
+3. Execute os casos de teste (falha exige **severidade**; casos com *evidência obrigatória* exigem evidência) e mude o **status de QA** de cada caso do Flow
+   (em teste, aprovado, reprovado, bloqueado). Cada mudança gera uma anotação pronta para colar no Flow.
+4. Ao terminar, rode **`/fechar_release 3.07.02`**: resume o resultado, aplica o status de QA dos casos avaliados e lista as anotações a aplicar no Flow.
+
+**Sincronização com o Flow (outbox, aplicação manual).** O SoftFlow ainda não expõe ferramenta de escrita (alterar status/anotar). Por isso cada mudança de status de QA vira uma linha
+*pendente no Flow* (aba *Sincronização Flow*) com a anotação. Copie a anotação, abra o caso no Flow, aplique o status e clique em **Marcar como aplicado no Flow**
+(ou **Descartar**). Com `FLOW_STATUS_WRITER=manual` (padrão) o aviso "aplique manualmente" é esperado, não é erro. Quando a Softcom expuser a escrita, configure
+`FLOW_TOOL_ALTERAR_STATUS`/`FLOW_TOOL_ANOTAR` e `FLOW_STATUS_WRITER=mcp`. O mapa de status é configurável: `FLOW_STATUS_APROVADO` (Concluido), `FLOW_STATUS_REPROVADO` (Retorno), `FLOW_STATUS_BLOQUEADO` (Requisito Incompleto).
+
+**Código do SoftcomShop (somente leitura).** O container da API monta `SOFTCOMSHOP_HOST_PATH` (padrão `/var/www/softcomshop`) em `/softcomshop:ro` e consulta `git grep/log/show`
+em `softcomshop` e nos pacotes `vendor/softcomtecnologia/*`. Arquivos sensíveis (`.env`, `clientes/`, certificados) são bloqueados e trechos passam por mascaramento.
+
+> **Atenção: rode `git fetch --all` no host**, em `/var/www/softcomshop` e em `/var/www/softcomshop/vendor/softcomtecnologia/softcom-laravel` (e nos demais pacotes que quiser analisar).
+> O container é somente leitura e não consegue fazer fetch; commits de casos recentes só aparecem na análise local depois do fetch. Sem o commit local, a análise usa
+> dados informados pela IA e a tela mostra o aviso **"fatos não verificados no git"**.
+
+Ferramentas MCP novas (18): `listar_releases`, `importar_casos_flow`, `obter_release`, `analisar_commit_local`, `registrar_analise_commit`, `registrar_casos_flow`, `avaliar_criterios_caso_flow`,
+`alterar_status_caso_flow`, `listar_sincronizacoes_flow`, `marcar_sincronizacao_flow`, `listar_repositorios_codigo`, `buscar_codigo`, `ler_arquivo_codigo`, `listar_arquivos_codigo`,
+`git_log_codigo`, `git_show_codigo`, `registrar_consulta_codigo`, `listar_consultas_codigo`; e os prompts `planejar_release` e `fechar_release`. Reinicie a sessão do Claude para vê-las.
+
+Rotas REST: `GET /api/releases`, `GET /api/releases/{id}`, `POST /api/releases/importar`, `PUT /api/planos/{id}/parametros-qa`, `POST /api/planos/{id}/decisao`, `GET /api/planos/{id}/metricas`,
+`GET /api/planos/{id}/casos-flow`, `PUT /api/casos-flow/{id}/status`, `PUT /api/casos-flow/{id}/criterios`, `GET /api/planos/{id}/analises-commit`, `GET /api/codigo/{repositorios|buscar|arquivo|arquivos|log|commit}`,
+`GET /api/planos/{id}/consultas-codigo`, `POST /api/consultas-codigo`, `GET /api/flow/sincronizacoes`, `POST /api/flow/sincronizacoes/processar`, `POST /api/flow/sincronizacoes/{id}/marcar`, `PUT /api/execucoes/{id}/defeito-resolvido`.
+
 ## Funcionalidades novas em detalhe
 
 ### Validação de regras de negócio (PM | PO)
@@ -316,7 +353,8 @@ frontend/src/
 ├── types/        # tipos espelhando a API
 ├── lib/          # markdown (render das tags), utilidades (diff, export)
 ├── components/   # Modal, abas, upload, destino de plano, ImportadorMcp, editor da regra…
-└── pages/        # Planos, Regras/Regra, Cofre, Backlogs/BacklogNovo/BacklogDetalhe, IntegracaoMcp, Modulos
+└── pages/        # Planos, Releases, Regras/Regra, Cofre, Backlogs/BacklogNovo/BacklogDetalhe, IntegracaoMcp, Modulos
+    (components/release/: abas do plano de release: visão geral, casos do Flow, análise de commit, código, sincronização, critérios)
 ```
 
 O Vite faz proxy de `/api` para o container da API, então não há configuração de CORS.

@@ -10,9 +10,14 @@ class CasoTesteModel extends Model
 {
     protected $table = 'casos_teste';
 
-    protected $fillable = ['plano_id', 'modulo_id', 'titulo', 'pre_condicoes', 'passos', 'resultado_esperado', 'prioridade', 'ordem', 'origem', 'referencia'];
+    protected $fillable = ['plano_id', 'modulo_id', 'titulo', 'pre_condicoes', 'passos', 'resultado_esperado', 'prioridade', 'ordem', 'origem', 'referencia',
+        'caso_flow_id', 'numero', 'tipo_teste', 'tecnica', 'risco_probabilidade', 'risco_impacto', 'evidencia_obrigatoria', 'criterios', 'requisito_ref', 'automatizado'];
 
-    protected $casts = ['ordem' => 'integer', 'plano_id' => 'integer', 'modulo_id' => 'integer'];
+    protected $casts = [
+        'ordem' => 'integer', 'plano_id' => 'integer', 'modulo_id' => 'integer', 'caso_flow_id' => 'integer',
+        'risco_probabilidade' => 'integer', 'risco_impacto' => 'integer', 'evidencia_obrigatoria' => 'boolean',
+        'criterios' => 'array', 'automatizado' => 'boolean',
+    ];
 
     public function plano(): BelongsTo
     {

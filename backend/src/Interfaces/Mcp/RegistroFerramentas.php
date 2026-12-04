@@ -8,6 +8,29 @@ use Src\Application\CasoTeste\DTOs\CasoTesteDados;
 use Src\Application\CasoTeste\UseCases\AdicionarCasoTeste;
 use Src\Application\CasoTeste\UseCases\AtualizarCasoTeste;
 use Src\Application\Cofre\UseCases\GerenciarCofre;
+use Src\Application\Codigo\UseCases\ColetarFatosCommit;
+use Src\Application\Codigo\UseCases\ConsultarCodigo;
+use Src\Application\Codigo\UseCases\ListarConsultasCodigo;
+use Src\Application\Codigo\UseCases\RegistrarAnaliseCommit;
+use Src\Application\Codigo\UseCases\RegistrarConsultaCodigo;
+use Src\Application\Flow\UseCases\AlterarStatusCasoFlow;
+use Src\Application\Flow\UseCases\AvaliarCriteriosCasoFlow;
+use Src\Application\Flow\UseCases\MarcarSincronizacaoFlow;
+use Src\Application\Flow\UseCases\RegistrarCasosDoCasoFlow;
+use Src\Application\Release\UseCases\ImportarCasosFlow;
+use Src\Application\Release\UseCases\ListarReleases;
+use Src\Application\Release\UseCases\ObterRelease;
+use Src\Domain\CasoTeste\Enums\TecnicaTeste;
+use Src\Domain\CasoTeste\Enums\TipoTeste;
+use Src\Domain\Flow\Repositories\SincronizacaoFlowRepositoryInterface;
+use Src\Domain\Release\Enums\StatusRelease;
+use Src\Domain\Release\Enums\TipoRelease;
+use Src\Interfaces\Http\Requests\AlterarStatusCasoFlowRequest;
+use Src\Interfaces\Http\Requests\ImportarCasosFlowRequest;
+use Src\Interfaces\Http\Requests\RegistrarAnaliseCommitRequest;
+use Src\Interfaces\Http\Requests\RegistrarCasosFlowRequest;
+use Src\Interfaces\Http\Requests\RegistrarConsultaCodigoRequest;
+use Src\Interfaces\Http\Requests\RegistrarExecucaoRequest;
 use Src\Application\Correcao\UseCases\AvaliarCriteriosCorrecao;
 use Src\Application\Correcao\UseCases\ObterCorrecao;
 use Src\Application\Correcao\UseCases\RegistrarValidacaoCorrecao;
@@ -27,6 +50,7 @@ use Src\Domain\CasoTeste\Enums\Prioridade;
 use Src\Domain\CasoTeste\Repositories\CasoTesteRepositoryInterface;
 use Src\Domain\Cofre\Repositories\CategoriaRepositoryInterface;
 use Src\Domain\Execucao\Enums\ResultadoExecucao;
+use Src\Domain\Execucao\Enums\Severidade;
 use Src\Domain\Modulo\Repositories\ModuloRepositoryInterface;
 use Src\Domain\PlanoTeste\Entities\PlanoTeste;
 use Src\Domain\PlanoTeste\Enums\EtapaCorrecao;
@@ -150,6 +174,12 @@ final class RegistroFerramentas
             preCondicoes: $c['pre_condicoes'] ?? null,
             moduloId: $this->moduloId($c['modulo'] ?? null),
         );
+    }
+
+    /** @return string[] */
+    private function aliasesRepositorios(): array
+    {
+        return array_keys((array) config('softcomshop.repositorios'));
     }
 
     private static function urlDownload(int $id): string
@@ -300,15 +330,18 @@ final class RegistroFerramentas
 
             // ---------- execuções
             $this->nova('registrar_execucao', 'Registrar execução',
-                'Registra o resultado da execução de um caso. "falhou" e "bloqueado" exigem observação.',
+                'Registra o resultado da execução de um caso. "falhou" e "bloqueado" exigem observação; em casos de release/Flow, "falhou" exige severidade e casos com evidência obrigatória exigem evidência.',
                 [
                     'caso_id' => self::inteiro('ID do caso'),
                     'resultado' => self::opcoes(self::valores(ResultadoExecucao::class), 'Resultado'),
                     'observacao' => self::texto('Resultado obtido / motivo (obrigatório se falhou ou bloqueado)'),
                     'executado_por' => self::texto('Quem executou'),
+                    'severidade' => self::opcoes(self::valores(Severidade::class), 'Severidade do defeito (obrigatória se falhou em caso de release/Flow)'),
+                    'defeito_ref' => self::texto('Nº do caso de retorno no Flow ou link do defeito'),
+                    'evidencia' => self::texto('Link ou caminho do relatório/print (obrigatória se o caso exigir evidência)'),
+                    'ambiente' => self::texto('Ambiente da execução'),
                 ], ['caso_id', 'resultado'],
-                ['caso_id' => ['required', 'integer'], 'resultado' => ['required', Rule::enum(ResultadoExecucao::class)],
-                    'observacao' => ['nullable', 'string'], 'executado_por' => ['nullable', 'string', 'max:100']],
+                ['caso_id' => ['required', 'integer']] + RegistrarExecucaoRequest::regras(),
                 false,
                 fn (array $a) => app(RegistrarExecucao::class)->executar($a['caso_id'], RegistrarExecucaoDados::deArray($a + ['executado_por' => 'Claude (MCP)']))),
 
@@ -563,6 +596,230 @@ final class RegistroFerramentas
                 ['ticket' => self::texto('Ticket do plano, ex.: #103073'), 'plano_id' => self::inteiro('ID do plano (alternativa ao ticket)')],
                 [], ['ticket' => ['nullable', 'string'], 'plano_id' => ['nullable', 'integer']], true,
                 fn (array $a) => app(ObterCorrecao::class)->executar($a['plano_id'] ?? null, $a['ticket'] ?? null)),
+
+            // ---------- releases / flow / código (a IA lê o Flow e o Brainiac e traz os dados; este sistema não chama nenhum dos dois)
+            $this->nova('listar_releases', 'Listar releases e hotfixes',
+                'Releases/hotfixes do Flow já importadas, com plano_id, nº de casos do Flow e métricas resumidas (execução, aprovação, go/no-go sugerido).',
+                ['tipo' => self::opcoes(self::valores(TipoRelease::class), 'release (X.YY.00) | hotfix (X.YY.NN, NN>0) | outro (BUG, MELHORIA...)'),
+                    'status' => self::opcoes(self::valores(StatusRelease::class), 'Situação da release')],
+                [], ['tipo' => ['nullable', Rule::enum(TipoRelease::class)], 'status' => ['nullable', Rule::enum(StatusRelease::class)]], true,
+                fn (array $a) => app(ListarReleases::class)->executar($a['tipo'] ?? null, $a['status'] ?? null)),
+
+            $this->nova('importar_casos_flow', 'Importar casos do Flow de uma versão',
+                'Use depois de ler os casos "Aguardando Teste" da versão no SoftFlow. Cria/atualiza a release (release, hotfix ou outro), o plano de teste da release '
+                . '(com parâmetros de QA padrão) e os casos do Flow. Idempotente pela versão e pelo número do caso; nunca sobrescreve status de QA nem critérios. Em lotes de até 200 casos.',
+                [
+                    'versao' => self::texto('Versão do Flow, ex.: 3.07.02 (X.YY.00 = release; NN > 0 = hotfix; outra = tipo outro)'),
+                    'flow_versao_id' => self::inteiro('ID da versão no Flow (ex.: 4753)'),
+                    'produto' => self::texto('Padrão: SOFTCOMSHOP'),
+                    'flow_produto_id' => self::inteiro('ID do produto no Flow (padrão 92)'),
+                    'data_prevista' => self::texto('AAAA-MM-DD'),
+                    'casos' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 500, 'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'numero' => self::inteiro('Número do caso no Flow, ex.: 104981'),
+                            'resumo' => self::texto('Resumo/título do caso'),
+                            'status_flow' => self::texto('Status no Flow, ex.: Aguardando Teste'),
+                            'status_flow_id' => self::inteiro('ID do status no Flow (opcional)'),
+                            'tipo' => self::opcoes(['CASO', 'REPORT'], 'Tipo de abertura'),
+                            'modulo' => self::texto('Módulo no Flow'),
+                            'dev' => self::texto('Dev atribuído'),
+                            'qa' => self::texto('QA atribuído'),
+                            'importancia' => self::texto('Importância'),
+                            'aberto_em' => self::texto('AAAA-MM-DD ou DD/MM/AAAA'),
+                            'url' => self::texto('Link do caso (padrão: url do Flow + número)'),
+                        ],
+                        'required' => ['numero', 'resumo', 'status_flow'],
+                    ]],
+                ],
+                ['versao', 'casos'], ImportarCasosFlowRequest::regras(), false,
+                fn (array $a) => app(ImportarCasosFlow::class)->executar($a)),
+
+            $this->nova('obter_release', 'Obter release',
+                'Release, plano com parâmetros de QA, casos do Flow (status QA e Flow, veredito, critérios, nº de casos de teste, badges da análise de commit), '
+                . 'métricas de qualidade e go/no-go sugerido. Informe release_id ou versao.',
+                ['release_id' => self::inteiro('ID da release'), 'versao' => self::texto('Versão, ex.: 3.07.02')],
+                [], ['release_id' => ['nullable', 'integer'], 'versao' => ['nullable', 'string', 'max:50']], true,
+                fn (array $a) => app(ObterRelease::class)->executar($a['release_id'] ?? null, $a['versao'] ?? null)),
+
+            $this->nova('analisar_commit_local', 'Analisar commit no git local',
+                'Lê os fatos dos commits do caso (mensagem começando pelo número do caso) ou de um sha nos repositórios do SoftcomShop (git local, somente leitura): '
+                . 'arquivos, migrations (e se são destrutivas), arquivos/módulos críticos e risco sugerido. Não grava nada (use registrar_analise_commit). '
+                . 'Se não achar, avisa que é preciso git fetch no host; use então o sha citado no Brainiac/anotações do caso. Exige caso ou sha.',
+                ['caso' => self::inteiro('Número do caso no Flow'), 'repositorio' => self::opcoes($this->aliasesRepositorios(), 'Repositório (padrão: todos)'),
+                    'sha' => self::texto('Sha do commit (7 a 40 hex)')],
+                [], ['caso' => ['nullable', 'integer', 'min:1'], 'repositorio' => ['nullable', 'string', 'max:60'], 'sha' => ['nullable', 'string', 'regex:/^[0-9a-fA-F]{7,40}$/']], true,
+                fn (array $a) => app(ColetarFatosCommit::class)->executar($a['caso'] ?? null, $a['repositorio'] ?? null, $a['sha'] ?? null)),
+
+            $this->nova('registrar_analise_commit', 'Registrar análise de commit',
+                'Grava (upsert por caso + repositório + sha) a análise de um commit do caso do Flow. Se o sha existe no git local, os fatos (arquivos, migrations, quantidades) vêm do git e prevalecem; '
+                . 'você complementa com o resumo do Brainiac (com document_id e revision_id), regras críticas, critérios sugeridos, áreas de regressão e risco (que só pode SUBIR sem justificativa). '
+                . 'Sem sha local, grava fonte_fatos=ia com o que informar. NUNCA envie dados pessoais de clientes.',
+                [
+                    'caso' => self::inteiro('Número do caso no Flow'),
+                    'versao' => self::texto('Versão da release (desambigua se o caso estiver em mais de uma)'),
+                    'repositorio' => self::opcoes($this->aliasesRepositorios(), 'Repositório do commit'),
+                    'sha' => self::texto('Sha do commit'),
+                    'resumo_brainiac' => self::texto('Resumo do conhecimento do Brainiac sobre o caso/módulo (markdown)'),
+                    'brainiac_documentos' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                        'document_id' => self::texto('ID do documento'), 'path' => self::texto('Caminho no Brainiac'), 'revision_id' => self::texto('Revisão lida'), 'titulo' => self::texto('Título'),
+                    ], 'required' => ['document_id', 'revision_id']]],
+                    'regras_criticas' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                        'descricao' => self::texto('Regra de negócio crítica alterada'), 'arquivo' => self::texto('Arquivo'), 'motivo' => self::texto('Por que é crítica'),
+                        'fonte' => self::opcoes(['ia', 'brainiac'], 'Origem da informação'),
+                    ], 'required' => ['descricao', 'motivo']]],
+                    'criterios_sugeridos' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Critérios de aceite propostos'],
+                    'areas_regressao' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Telas/rotinas que exigem regressão'],
+                    'risco' => ['type' => 'object', 'properties' => ['probabilidade' => self::inteiro('1 a 3'), 'impacto' => self::inteiro('1 a 3'), 'justificativa' => self::texto('Obrigatória para rebaixar')], 'required' => ['probabilidade', 'impacto']],
+                    'arquivos' => ['type' => 'array', 'description' => 'Só usado se o sha não existir localmente', 'items' => ['type' => 'object', 'properties' => [
+                        'caminho' => self::texto('Caminho'), 'status' => self::texto('A|M|D'), 'adicionadas' => self::inteiro('Linhas +'), 'removidas' => self::inteiro('Linhas -')], 'required' => ['caminho']]],
+                    'tem_migration' => ['type' => 'boolean', 'description' => 'Só usado se o sha não existir localmente'],
+                    'migrations' => ['type' => 'array', 'description' => 'Só usado se o sha não existir localmente', 'items' => ['type' => 'object', 'properties' => [
+                        'caminho' => self::texto('Caminho'), 'operacoes' => ['type' => 'array', 'items' => ['type' => 'string']], 'destrutiva' => ['type' => 'boolean']], 'required' => ['caminho']]],
+                ],
+                ['caso', 'repositorio'], RegistrarAnaliseCommitRequest::regras(), false,
+                fn (array $a) => app(RegistrarAnaliseCommit::class)->executar($a)),
+
+            $this->nova('registrar_casos_flow', 'Registrar critérios e casos de teste de um caso do Flow',
+                'Para um caso do Flow já importado: mescla os critérios de aceite (CA-01...), grava a análise/parecer e cria os casos de teste no plano da release, '
+                . 'ligados aos critérios que cobrem. Idempotente (referência flow:{versao}:{caso}:{CT-xx}): não duplica. Use tipo_teste=migracao_dados se houver migration; '
+                . 'risco (probabilidade x impacto, 1 a 3) coerente com a análise; risco alto/crítico implica evidência obrigatória.',
+                [
+                    'caso' => self::inteiro('Número do caso no Flow'),
+                    'versao' => self::texto('Versão da release (desambigua)'),
+                    'analise' => self::texto('Análise da IA (markdown), sem dados sensíveis'),
+                    'parecer' => self::texto('Parecer curto, ex.: "Pronto para teste"'),
+                    'modulo' => self::texto('Tag do módulo (ex.: PDV)'),
+                    'criterios_aceite' => ['type' => 'array', 'minItems' => 1, 'description' => 'Critérios observáveis. Sem código, são numerados CA-01...', 'items' => ['anyOf' => [
+                        ['type' => 'string'],
+                        ['type' => 'object', 'properties' => ['codigo' => self::texto('CA-01'), 'descricao' => self::texto('Critério verificável')], 'required' => ['descricao']],
+                    ]]],
+                    'casos' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 100, 'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'numero' => self::texto('CT-01 (evita duplicar)'),
+                            'titulo' => self::texto('Cenário (máx. 200)'),
+                            'pre_condicoes' => self::texto('Estado necessário'),
+                            'passos' => self::texto('Passos numerados, um por linha'),
+                            'resultado_esperado' => self::texto('Resultado verificável'),
+                            'prioridade' => self::opcoes(self::valores(Prioridade::class), 'Ordem de execução. Padrão: media'),
+                            'tipo_teste' => self::opcoes(self::valores(TipoTeste::class), 'Padrão: funcional'),
+                            'tecnica' => self::opcoes(self::valores(TecnicaTeste::class), 'Técnica de design de teste'),
+                            'risco_probabilidade' => self::inteiro('1 a 3'),
+                            'risco_impacto' => self::inteiro('1 a 3'),
+                            'evidencia_obrigatoria' => ['type' => 'boolean', 'description' => 'Padrão: true se o risco for alto/crítico'],
+                            'criterios' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Critérios cobertos, ex.: ["CA-01"]'],
+                        ],
+                        'required' => ['titulo', 'passos', 'resultado_esperado'],
+                    ]],
+                ],
+                ['caso', 'criterios_aceite', 'casos'], RegistrarCasosFlowRequest::regras(), false,
+                fn (array $a) => app(RegistrarCasosDoCasoFlow::class)->executar($a)),
+
+            $this->nova('avaliar_criterios_caso_flow', 'Avaliar critérios de aceite de um caso do Flow',
+                'Marca critérios de aceite de um caso do Flow como atendido/não atendido, com evidência (resultado observado ou link do relatório).',
+                [
+                    'caso' => self::inteiro('Número do caso no Flow'), 'versao' => self::texto('Versão da release (desambigua)'),
+                    'avaliacoes' => ['type' => 'array', 'minItems' => 1, 'items' => ['type' => 'object', 'properties' => [
+                        'codigo' => self::texto('CA-01'), 'atendido' => ['type' => 'boolean'], 'evidencia' => self::texto('Evidência objetiva'),
+                    ], 'required' => ['codigo', 'atendido']]],
+                    'avaliado_por' => self::texto('Padrão: Claude (MCP)'),
+                ],
+                ['caso', 'avaliacoes'], ['caso' => ['required', 'integer', 'min:1'], 'versao' => ['nullable', 'string', 'max:50']] + AvaliarCriteriosRequest::regras(), false,
+                fn (array $a) => app(AvaliarCriteriosCasoFlow::class)->executarPorNumero($a['caso'], $a['versao'] ?? null, $a['avaliacoes'], $a['avaliado_por'] ?? null)),
+
+            $this->nova('alterar_status_caso_flow', 'Alterar status de QA de um caso do Flow',
+                'Muda o status de QA do caso NO PLANO DE TESTE (não altera o Flow) e coloca na outbox "pendente no Flow" a alteração a aplicar, com a anotação pronta para copiar '
+                . '(mapa padrão: aprovado -> Concluido, reprovado -> Retorno, bloqueado -> Requisito Incompleto). O SoftFlow ainda não tem ferramenta de escrita: um humano aplica no Flow e confirma com marcar_sincronizacao_flow.',
+                [
+                    'caso' => self::inteiro('Número do caso no Flow'), 'versao' => self::texto('Versão da release (desambigua)'),
+                    'status_qa' => self::opcoes(['em_teste', 'aprovado', 'reprovado', 'bloqueado'], 'Novo status de QA'),
+                    'comentario' => self::texto('Comentário que entra na anotação'), 'por' => self::texto('Quem avaliou'),
+                ],
+                ['caso', 'status_qa'], ['caso' => ['required', 'integer', 'min:1'], 'versao' => ['nullable', 'string', 'max:50']] + AlterarStatusCasoFlowRequest::regras(), false,
+                fn (array $a) => app(AlterarStatusCasoFlow::class)->executarPorNumero($a['caso'], $a['versao'] ?? null, $a['status_qa'], $a['comentario'] ?? null, $a['por'] ?? 'Claude (MCP)')),
+
+            $this->nova('listar_sincronizacoes_flow', 'Listar sincronizações pendentes com o Flow',
+                'Outbox de alterações de status/anotações a aplicar no Flow: anotação pronta, status de destino (nome e id) e link do caso. Padrão: pendentes.',
+                ['situacao' => self::opcoes(['pendente', 'erro', 'sincronizado', 'manual', 'descartado'], 'Padrão: pendente'), 'caso' => self::inteiro('Número do caso no Flow')],
+                [], ['situacao' => ['nullable', 'in:pendente,erro,sincronizado,manual,descartado'], 'caso' => ['nullable', 'integer']], true,
+                fn (array $a) => array_map(fn ($s) => $s->toArray(), app(SincronizacaoFlowRepositoryInterface::class)->listar($a['situacao'] ?? 'pendente', null, $a['caso'] ?? null))),
+
+            $this->nova('marcar_sincronizacao_flow', 'Marcar sincronização com o Flow',
+                'Confirma que a alteração foi aplicada no Flow (sincronizado/manual), registra erro ou descarta. Ao aplicar, o status_flow do caso passa a ser o de destino. '
+                . 'Só marque como sincronizado depois que um humano aplicou no Flow.',
+                ['id' => self::inteiro('ID da sincronização'), 'resultado' => self::opcoes(['sincronizado', 'manual', 'erro', 'descartado'], 'Resultado'),
+                    'detalhe' => self::texto('Detalhe/erro'), 'por' => self::texto('ia | humano. Padrão: ia')],
+                ['id', 'resultado'], ['id' => ['required', 'integer'], 'resultado' => ['required', 'in:sincronizado,manual,erro,descartado'], 'detalhe' => ['nullable', 'string', 'max:2000'], 'por' => ['nullable', 'string', 'max:100']], false,
+                fn (array $a) => app(MarcarSincronizacaoFlow::class)->executar($a['id'], $a['resultado'], $a['por'] ?? 'ia', $a['detalhe'] ?? null)),
+
+            $this->nova('listar_repositorios_codigo', 'Listar repositórios de código',
+                'Repositórios git do SoftcomShop disponíveis (somente leitura): alias, branch atual e último commit. Se o repositório local estiver desatualizado, peça um git fetch no host.',
+                [], [], [], true,
+                fn () => app(ConsultarCodigo::class)->repositorios()),
+
+            $this->nova('buscar_codigo', 'Buscar no código (git grep)',
+                'Busca um termo no código versionado (HEAD) de um ou de todos os repositórios. Arquivos sensíveis (clientes, .env, certificados, storage, chaves) são bloqueados e segredos mascarados. Prefira informar o repositório.',
+                [
+                    'termo' => self::texto('Texto ou regex (2 a 200 caracteres)'), 'repositorio' => self::opcoes($this->aliasesRepositorios(), 'Padrão: todos (mais lento)'),
+                    'caminho' => self::texto('Prefixo de caminho, ex.: pdv-laravel/src'), 'regex' => ['type' => 'boolean', 'description' => 'Padrão: false (texto literal)'],
+                    'ignorar_caixa' => ['type' => 'boolean', 'description' => 'Padrão: true'], 'limite' => self::inteiro('1 a 200 (padrão 50)'),
+                ],
+                ['termo'], ['termo' => ['required', 'string', 'min:2', 'max:200'], 'repositorio' => ['nullable', 'string', 'max:60'], 'caminho' => ['nullable', 'string', 'max:300'],
+                    'regex' => ['nullable', 'boolean'], 'ignorar_caixa' => ['nullable', 'boolean'], 'limite' => ['nullable', 'integer', 'between:1,200']], true,
+                fn (array $a) => app(ConsultarCodigo::class)->buscar($a['termo'], $a['repositorio'] ?? null, $a['caminho'] ?? null, (bool) ($a['regex'] ?? false), (bool) ($a['ignorar_caixa'] ?? true), (int) ($a['limite'] ?? 50))),
+
+            $this->nova('ler_arquivo_codigo', 'Ler arquivo de código',
+                'Devolve um trecho numerado de um arquivo (até 400 linhas). Sem ref lê a árvore de trabalho; com ref (sha/branch) lê aquela versão.',
+                [
+                    'repositorio' => self::opcoes($this->aliasesRepositorios(), 'Repositório'), 'caminho' => self::texto('Caminho relativo à raiz do repositório'),
+                    'linha_inicio' => self::inteiro('Padrão: 1'), 'linha_fim' => self::inteiro('Máx. 400 linhas após o início'), 'ref' => self::texto('Sha ou branch (opcional)'),
+                ],
+                ['repositorio', 'caminho'], ['repositorio' => ['required', 'string', 'max:60'], 'caminho' => ['required', 'string', 'max:500'], 'linha_inicio' => ['nullable', 'integer', 'min:1'],
+                    'linha_fim' => ['nullable', 'integer', 'min:1'], 'ref' => ['nullable', 'string', 'max:120']], true,
+                fn (array $a) => app(ConsultarCodigo::class)->arquivo($a['repositorio'], $a['caminho'], $a['ref'] ?? null, (int) ($a['linha_inicio'] ?? 1), isset($a['linha_fim']) ? (int) $a['linha_fim'] : null)),
+
+            $this->nova('listar_arquivos_codigo', 'Listar arquivos de código',
+                'Lista arquivos versionados (git ls-files) de um repositório, opcionalmente sob um caminho e filtrados por padrão (glob).',
+                ['repositorio' => self::opcoes($this->aliasesRepositorios(), 'Repositório'), 'caminho' => self::texto('Prefixo de caminho'), 'padrao' => self::texto('Glob, ex.: *Danfe*.php'), 'limite' => self::inteiro('Padrão 200')],
+                ['repositorio'], ['repositorio' => ['required', 'string', 'max:60'], 'caminho' => ['nullable', 'string', 'max:300'], 'padrao' => ['nullable', 'string', 'max:120'], 'limite' => ['nullable', 'integer', 'between:1,1000']], true,
+                fn (array $a) => app(ConsultarCodigo::class)->arquivos($a['repositorio'], $a['caminho'] ?? null, $a['padrao'] ?? null, (int) ($a['limite'] ?? 200))),
+
+            $this->nova('git_log_codigo', 'Histórico de commits',
+                'Commits de um ou de todos os repositórios. Com caso, filtra os commits cuja mensagem começa pelo número do caso do Flow.',
+                [
+                    'repositorio' => self::opcoes($this->aliasesRepositorios(), 'Padrão: todos'), 'caso' => self::inteiro('Número do caso no Flow'), 'caminho' => self::texto('Só commits que tocam este caminho'),
+                    'desde' => self::texto('AAAA-MM-DD'), 'ref' => self::texto('Sha ou branch (padrão: todas as refs)'), 'limite' => self::inteiro('Padrão 30'),
+                ],
+                [], ['repositorio' => ['nullable', 'string', 'max:60'], 'caso' => ['nullable', 'integer', 'min:1'], 'caminho' => ['nullable', 'string', 'max:300'],
+                    'desde' => ['nullable', 'date_format:Y-m-d'], 'ref' => ['nullable', 'string', 'max:120'], 'limite' => ['nullable', 'integer', 'between:1,200']], true,
+                fn (array $a) => app(ConsultarCodigo::class)->log($a['repositorio'] ?? null, $a['caso'] ?? null, $a['caminho'] ?? null, $a['desde'] ?? null, (int) ($a['limite'] ?? 30), $a['ref'] ?? null)),
+
+            $this->nova('git_show_codigo', 'Mostrar commit',
+                'Estatística, arquivos e diff (truncado) de um commit; opcionalmente de um só arquivo. Arquivos sensíveis são omitidos e segredos mascarados.',
+                ['repositorio' => self::opcoes($this->aliasesRepositorios(), 'Repositório'), 'sha' => self::texto('Sha do commit'), 'caminho' => self::texto('Só este arquivo'), 'max_linhas' => self::inteiro('Máx. 600 linhas de diff')],
+                ['repositorio', 'sha'], ['repositorio' => ['required', 'string', 'max:60'], 'sha' => ['required', 'string', 'max:120'], 'caminho' => ['nullable', 'string', 'max:500'], 'max_linhas' => ['nullable', 'integer', 'between:10,600']], true,
+                fn (array $a) => app(ConsultarCodigo::class)->commit($a['repositorio'], $a['sha'], $a['caminho'] ?? null, (int) ($a['max_linhas'] ?? 600))),
+
+            $this->nova('registrar_consulta_codigo', 'Registrar consulta de código',
+                'Grava "o que foi dito sobre o código": a pergunta, a conclusão (markdown) e as referências (repositório, caminho, linhas, ref). Aparece na aba Código do plano da release.',
+                [
+                    'pergunta' => self::texto('O que se quis saber'), 'conclusao' => self::texto('O que foi concluído (markdown), sem dados sensíveis'),
+                    'caso' => self::inteiro('Número do caso no Flow'), 'versao' => self::texto('Versão da release (desambigua)'), 'plano_id' => self::inteiro('Plano (se não houver caso)'), 'caso_teste_id' => self::inteiro('Caso de teste relacionado'),
+                    'referencias' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                        'repositorio' => self::texto('Alias'), 'caminho' => self::texto('Caminho'), 'linha_inicio' => self::inteiro('Linha inicial'), 'linha_fim' => self::inteiro('Linha final'),
+                        'ref' => self::texto('Sha/branch lido'), 'trecho' => self::texto('Trecho (máx. 4000 caracteres)'),
+                    ], 'required' => ['repositorio', 'caminho']]],
+                    'tags' => ['type' => 'array', 'items' => ['type' => 'string']], 'confianca' => self::opcoes(['alta', 'media', 'baixa'], 'Confiança na conclusão'), 'autor' => self::texto('Padrão: Claude (MCP)'),
+                ],
+                ['pergunta', 'conclusao'], RegistrarConsultaCodigoRequest::regras(), false,
+                fn (array $a) => app(RegistrarConsultaCodigo::class)->executar($a + ['autor_tipo' => 'ia', 'autor' => 'Claude (MCP)'])),
+
+            $this->nova('listar_consultas_codigo', 'Listar consultas de código',
+                'Consultas de código registradas (pergunta, conclusão, referências), por caso do Flow ou plano, com busca textual.',
+                ['caso' => self::inteiro('Número do caso no Flow'), 'plano_id' => self::inteiro('ID do plano'), 'busca' => self::texto('Texto na pergunta/conclusão')],
+                [], ['caso' => ['nullable', 'integer'], 'plano_id' => ['nullable', 'integer'], 'busca' => ['nullable', 'string', 'max:200']], true,
+                fn (array $a) => app(ListarConsultasCodigo::class)->executar($a['caso'] ?? null, $a['plano_id'] ?? null, $a['busca'] ?? null)),
         ];
 
         $mapa = [];
@@ -596,6 +853,15 @@ final class RegistroFerramentas
             ['name' => 'analisar_report', 'title' => 'Analisar report de um ticket',
                 'description' => 'Analisa o report (sem alterar nada) e, só se eu pedir ou o bug for confirmado, registra o plano de triagem com critérios de aceite.',
                 'arguments' => [['name' => 'ticket', 'description' => 'Número do ticket (ex.: #103073)', 'required' => true]]],
+            ['name' => 'planejar_release', 'title' => 'Planejar a release/hotfix de uma versão',
+                'description' => 'Lê no SoftFlow os casos Aguardando Teste da versão, importa a release, analisa commits (git local + Brainiac + código) e registra critérios e casos de teste de cada caso.',
+                'arguments' => [
+                    ['name' => 'versao', 'description' => 'Versão do Flow (ex.: 3.07.02)', 'required' => true],
+                    ['name' => 'produto', 'description' => 'Produto (padrão SOFTCOMSHOP)', 'required' => false],
+                ]],
+            ['name' => 'fechar_release', 'title' => 'Fechar a release/hotfix de uma versão',
+                'description' => 'Resume o resultado da release, aplica o status de QA dos casos avaliados e lista as anotações prontas para aplicar no Flow.',
+                'arguments' => [['name' => 'versao', 'description' => 'Versão do Flow (ex.: 3.07.02)', 'required' => true]]],
         ];
     }
 
@@ -641,6 +907,33 @@ final class RegistroFerramentas
                 3. Se eu pedir (ou se o bug for confirmado e o seu processo mandar registrar), chame registrar_validacao_correcao com etapa=report, o parecer de triagem
                    (ex.: "Bug confirmado para correção"), critérios de aceite observáveis da futura correção (pendentes) e casos de reteste.
                 Nunca envie tokens, senhas nem dados pessoais de clientes ao Plano de Teste.
+                TXT,
+            'planejar_release' => <<<TXT
+                Planeje a release/hotfix da versão {$this->arg($args, 'versao')} do produto {$this->arg($args, 'produto', 'SOFTCOMSHOP')}.
+                1. No SoftFlow: softflow_buscar_opcoes(tipo=produto, busca=softcomshop) para o id do produto (92). Depois softflow_buscar_opcoes(tipo=versao, produto_id=92) para confirmar a versão e o id.
+                   Classifique: X.YY.00 = release; X.YY.NN com NN > 0 = hotfix; outra (BUG, MELHORIA...) = outro.
+                2. softflow_buscar_casos(produto_id=92, versao="{$this->arg($args, 'versao')}", status=["Aguardando Teste"]), paginando por cursor até o fim.
+                   Extraia de cada linha: número, resumo, versão, status, dev, data de abertura e url.
+                3. Chame importar_casos_flow com a lista (idempotente; em lotes de até 200 casos).
+                4. Para cada caso:
+                   a) softflow_consultar_caso(registro, secoes=[descricao, anotacoes, relacoes]);
+                   b) brainiac_search({query:"caso <numero>", vault:"engenharia", product:"softcomshop"}) e brainiac_read da nota casos/<numero>.md e do schema.md do módulo (se houver migration), anotando document_id, path e revision_id;
+                   c) analisar_commit_local(caso=<numero>); se não achar, use o sha citado no Brainiac ou nas anotações e chame com sha e repositorio;
+                   d) investigue o código com buscar_codigo, ler_arquivo_codigo e git_show_codigo e registre o que concluiu com registrar_consulta_codigo (pergunta, conclusão, referências com linhas);
+                   e) registrar_analise_commit, com o resumo do Brainiac, as regras críticas alteradas e os critérios sugeridos;
+                   f) registrar_casos_flow, com critérios de aceite observáveis e casos positivos, negativos e de regressão. Tipo migracao_dados é obrigatório se houver migration;
+                      risco (probabilidade x impacto de 1 a 3) coerente com a análise; evidencia_obrigatoria=true para risco alto ou crítico.
+                5. obter_release(versao) e um resumo: casos sem commit, casos com migration ou regra crítica, risco e cobertura.
+                Restrições: não altere status no Flow (não há ferramenta; alterar_status_caso_flow só muda o status no Plano de Teste e cria a pendência no Flow);
+                nunca envie dados de clientes, tokens ou senhas; cite documento e revisão do Brainiac; o Plano de Teste não fala com o Flow nem com o Brainiac, quem leva os dados é você.
+                TXT,
+            'fechar_release' => <<<TXT
+                Feche a release/hotfix da versão {$this->arg($args, 'versao')}.
+                1. Leia obter_release(versao={$this->arg($args, 'versao')}): métricas, go/no-go sugerido, casos do Flow com veredito e pendências.
+                2. Para cada caso do Flow já avaliado (critérios avaliados e casos de teste executados), use alterar_status_caso_flow (aprovado, reprovado ou bloqueado) com um comentário objetivo.
+                3. Liste listar_sincronizacoes_flow e apresente as anotações prontas para o humano aplicar no Flow (o SoftFlow não tem ferramenta de escrita).
+                4. Peça confirmação antes de marcar_sincronizacao_flow; marque como sincronizado só depois que o humano disser que aplicou no Flow.
+                5. A decisão de go/no-go é humana: apresente a sugestão e os motivos, sem registrá-la por conta própria.
                 TXT,
             default => null,
         };
