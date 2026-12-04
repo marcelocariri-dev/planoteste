@@ -9,6 +9,7 @@ enum OrigemCaso: string
     case MCP = 'mcp';
     case BACKLOG = 'backlog';
     case CORRECAO = 'correcao';
+    case FLOW = 'flow';
 
     public function rotulo(): string
     {
@@ -18,6 +19,7 @@ enum OrigemCaso: string
             self::MCP => 'MCP (oficial)',
             self::BACKLOG => 'Product backlog',
             self::CORRECAO => 'Validação de correção',
+            self::FLOW => 'Caso do Flow',
         };
     }
 }

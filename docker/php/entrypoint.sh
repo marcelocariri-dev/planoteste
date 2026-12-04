@@ -21,5 +21,8 @@ done
 php artisan migrate --force
 php artisan db:seed --force
 
+# redundância: garante safe.directory (escreve só em /root/.gitconfig do container)
+git config --global --add safe.directory '*' 2>/dev/null || true
+
 echo ">> API em http://localhost:${API_PORT:-8090}/api/planos"
 exec php artisan serve --host=0.0.0.0 --port=8000

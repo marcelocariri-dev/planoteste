@@ -13,6 +13,7 @@ import { BarraEmpilhada, COR, LegendaResultados, Rosca, segmentosDoResumo } from
 import { ImportadorMcp } from '../components/ImportadorMcp';
 import { Modal } from '../components/Modal';
 import { ModuloBadge } from '../components/ModuloBadge';
+import { PlanoReleaseDetalhe } from '../components/release/PlanoReleaseDetalhe';
 import { PlanoForm } from '../components/PlanoForm';
 import { ROTULO_PRIORIDADE, ROTULO_RESULTADO, type Caso, type ConexaoMcp, type Modulo, type PlanoDetalhe, type Prioridade, type ResultadoAtual } from '../types';
 
@@ -131,6 +132,10 @@ export function PlanoDetalhePage() {
           </button>
         </div>
       </div>
+
+      {plano.tipo === 'release' && plano.release_id && (
+        <PlanoReleaseDetalhe plano={plano} onAlterado={carregar} onExecutar={(casoId) => setModal({ tipo: 'executar', casoId })} />
+      )}
 
       {plano.tipo === 'correcao' && <CorrecaoCard plano={plano} onAlterado={carregar} />}
 
@@ -285,7 +290,7 @@ export function PlanoDetalhePage() {
       )}
       {casoExecutando && (
         <Modal titulo={casoExecutando.titulo} subtitulo={subtituloPlano} onFechar={() => setModal(null)} largo>
-          <ExecucaoPainel caso={casoExecutando} podeExecutar={!concluido} onRegistrado={carregar} />
+          <ExecucaoPainel caso={casoExecutando} podeExecutar={!concluido} planoRelease={plano.tipo === 'release'} onRegistrado={carregar} />
         </Modal>
       )}
     </>

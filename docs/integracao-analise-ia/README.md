@@ -36,6 +36,26 @@ Brainiac (vault)  ────────┘   (já autorizada nos dois)       
 
 O Codex rodando no WSL alcança `localhost:8090` porque o Docker publica a porta da API no WSL e no Windows.
 
+## Releases e hotfixes do Flow (planejar e fechar uma versão)
+
+Além da validação de correção por ticket, a IA pode planejar **uma versão inteira** do Flow. Com os MCPs `plano-teste`, `softflow` e Brainiac conectados:
+
+- **`/planejar_release 3.07.02`**: lê no SoftFlow (`softflow_buscar_casos` / `softflow_consultar_caso`) os casos *Aguardando Teste* da versão, importa com `importar_casos_flow`
+  (idempotente; até 200 casos por chamada), analisa o commit de cada caso com `analisar_commit_local` (git local, fatos verificados) e complementa com o Brainiac (nota `casos/<numero>.md`,
+  regras críticas, critérios sugeridos, áreas de regressão) em `registrar_analise_commit`. Depois grava critérios de aceite e casos de teste por caso do Flow com `registrar_casos_flow`.
+  Dúvidas sobre o código viram `buscar_codigo` / `ler_arquivo_codigo` / `git_log_codigo` / `git_show_codigo` e conclusões em `registrar_consulta_codigo` (aparecem na aba *Código*).
+- **`/fechar_release 3.07.02`**: resume métricas e Go/No-Go sugerido (`obter_release`), aplica o status de QA dos casos avaliados com `alterar_status_caso_flow` e lista as anotações prontas.
+  A decisão Go/No-Go é humana, registrada na tela.
+
+**Escrita no Flow é manual.** O SoftFlow ainda não expõe ferramenta para alterar status nem anotar. `alterar_status_caso_flow` muda o status de QA no plano e cria uma pendência (outbox)
+com a anotação; a pessoa aplica no Flow e marca como aplicada na aba *Sincronização Flow* (ou a IA usa `marcar_sincronizacao_flow` quando a pessoa confirmar). O aviso "aplique manualmente" é esperado.
+
+**Código e git local.** A API lê o SoftcomShop em modo somente leitura (`/softcomshop`, montagem `:ro`). Rode **`git fetch --all` no host** em `/var/www/softcomshop` e em
+`/var/www/softcomshop/vendor/softcomtecnologia/softcom-laravel` antes de planejar: commits ainda não buscados não são encontrados e a análise fica marcada como
+**"fatos não verificados no git"** (sha e contagens vindos da IA). Nunca envie ao plano dados de clientes, tokens ou conteúdo de `.env`.
+
+Telas: `http://localhost:5180/releases` (lista, métricas e Go/No-Go) e, no detalhe do plano da release, as abas de casos do Flow, análise de commit, código, sincronização e critérios.
+
 ## Autorização e dados sensíveis
 
 - O Plano de Teste **não fala com o Brainiac** e não recebe nem guarda tokens dele. A autorização do Brainiac continua sendo a do Codex (cliente `brainiac-codex`); nada disso passa para o Plano de Teste.

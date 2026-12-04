@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Src\Interfaces\Http\Controllers\BacklogController;
+use Src\Interfaces\Http\Controllers\CasoFlowController;
 use Src\Interfaces\Http\Controllers\CasoTesteController;
+use Src\Interfaces\Http\Controllers\CodigoController;
 use Src\Interfaces\Http\Controllers\CofreController;
 use Src\Interfaces\Http\Controllers\CorrecaoController;
 use Src\Interfaces\Http\Controllers\ExecucaoController;
@@ -10,6 +12,8 @@ use Src\Interfaces\Http\Controllers\IntegracaoMcpController;
 use Src\Interfaces\Http\Controllers\ModuloController;
 use Src\Interfaces\Http\Controllers\PlanoTesteController;
 use Src\Interfaces\Http\Controllers\RegraNegocioController;
+use Src\Interfaces\Http\Controllers\ReleaseController;
+use Src\Interfaces\Http\Controllers\SincronizacaoFlowController;
 
 
 Route::get('/planos', [PlanoTesteController::class, 'index']);
@@ -28,6 +32,37 @@ Route::delete('/casos/{id}', [CasoTesteController::class, 'destroy'])->whereNumb
 
 Route::get('/casos/{casoId}/execucoes', [ExecucaoController::class, 'index'])->whereNumber('casoId');
 Route::post('/casos/{casoId}/execucoes', [ExecucaoController::class, 'store'])->whereNumber('casoId');
+
+Route::put('/execucoes/{id}/defeito-resolvido', [ExecucaoController::class, 'defeitoResolvido'])->whereNumber('id');
+
+// ---------------- Releases e hotfixes do Flow (plano de teste da release, casos do Flow, parâmetros de QA)
+Route::get('/releases', [ReleaseController::class, 'index']);
+Route::post('/releases/importar', [ReleaseController::class, 'importar']);
+Route::get('/releases/{id}', [ReleaseController::class, 'show'])->whereNumber('id');
+Route::put('/planos/{id}/parametros-qa', [ReleaseController::class, 'parametrosQa'])->whereNumber('id');
+Route::post('/planos/{id}/decisao', [ReleaseController::class, 'decisao'])->whereNumber('id');
+Route::get('/planos/{id}/metricas', [ReleaseController::class, 'metricas'])->whereNumber('id');
+Route::get('/planos/{planoId}/casos-flow', [CasoFlowController::class, 'index'])->whereNumber('planoId');
+Route::get('/planos/{planoId}/analises-commit', [CasoFlowController::class, 'analisesDoPlano'])->whereNumber('planoId');
+Route::put('/casos-flow/{id}/status', [CasoFlowController::class, 'status'])->whereNumber('id');
+Route::put('/casos-flow/{id}/criterios', [CasoFlowController::class, 'criterios'])->whereNumber('id');
+Route::get('/casos-flow/{id}/analises', [CasoFlowController::class, 'analises'])->whereNumber('id');
+Route::get('/casos-flow/{id}/commit-local', [CodigoController::class, 'fatosDoCaso'])->whereNumber('id');
+
+// ---------------- Consulta ao código do SoftcomShop (somente leitura) e "o que foi dito do código"
+Route::get('/planos/{planoId}/consultas-codigo', [CodigoController::class, 'consultas'])->whereNumber('planoId');
+Route::post('/consultas-codigo', [CodigoController::class, 'registrarConsulta']);
+Route::get('/codigo/repositorios', [CodigoController::class, 'repositorios']);
+Route::get('/codigo/buscar', [CodigoController::class, 'buscar']);
+Route::get('/codigo/arquivo', [CodigoController::class, 'arquivo']);
+Route::get('/codigo/arquivos', [CodigoController::class, 'arquivos']);
+Route::get('/codigo/log', [CodigoController::class, 'log']);
+Route::get('/codigo/commit', [CodigoController::class, 'commit']);
+
+// ---------------- Sincronização com o Flow (outbox "pendente no Flow")
+Route::get('/flow/sincronizacoes', [SincronizacaoFlowController::class, 'index']);
+Route::post('/flow/sincronizacoes/processar', [SincronizacaoFlowController::class, 'processar']);
+Route::post('/flow/sincronizacoes/{id}/marcar', [SincronizacaoFlowController::class, 'marcar'])->whereNumber('id');
 
 // ---------------- Módulos (tag de departamento)
 

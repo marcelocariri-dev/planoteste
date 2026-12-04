@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { planoTesteApi } from '../api/planoTesteApi';
 import { StatusBadge } from '../components/Badges';
 import { BarraEmpilhada, COR, LegendaResultados, Rosca, percentual, segmentosDoResumo } from '../components/Graficos';
+import { TipoReleaseBadge } from '../components/release/BadgesRelease';
 import { Modal } from '../components/Modal';
 import { PlanoForm } from '../components/PlanoForm';
 import type { Plano, Resumo } from '../types';
@@ -36,6 +37,7 @@ function CardPlano({ p }: { p: Plano }) {
     <Link to={`/planos/${p.id}`} className="card">
       <div className="card-topo">
         <StatusBadge status={p.status} />
+        {p.tipo === 'release' && <TipoReleaseBadge tipo={/^hotfix/i.test(p.nome) ? 'hotfix' : 'release'} />}
         {p.tipo === 'correcao' && <span className="badge badge-correcao">Correção · {p.referencia_externa}</span>}
         {p.versao && <span className="muted">v{p.versao.replace(/^v/i, '')}</span>}
       </div>
@@ -171,6 +173,7 @@ export function PlanosPage() {
             <option value="">Todos os tipos</option>
             <option value="geral">Geral</option>
             <option value="correcao">Correção</option>
+            <option value="release">Release / hotfix</option>
           </select>
         </label>
       </div>

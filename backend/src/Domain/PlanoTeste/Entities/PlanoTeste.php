@@ -8,7 +8,11 @@ use Src\Domain\PlanoTeste\Enums\OrigemExterna;
 use Src\Domain\PlanoTeste\Enums\StatusCriterio;
 use Src\Domain\PlanoTeste\Enums\StatusPlano;
 use Src\Domain\PlanoTeste\Enums\TipoPlano;
+use Src\Domain\PlanoTeste\ValueObjects\CriteriosAceite;
+use Src\Domain\PlanoTeste\ValueObjects\ParametrosQa;
+use Src\Domain\Release\Enums\DecisaoGoNoGo;
 use Src\Domain\Shared\Exceptions\DomainException;
+use Src\Domain\Shared\Support\Texto;
 
 /**
  * Agregado raiz: um plano de teste de um sistema/módulo em uma versão.
@@ -29,13 +33,16 @@ final class PlanoTeste
         private ?string $referenciaExterna = null,
         private ?OrigemExterna $origemExterna = null,
         private ?string $analise = null,
-        /** @var array<int, array{codigo: string, descricao: string, status: string, evidencia: ?string, avaliado_em: ?string, avaliado_por: ?string}> */
-        private array $criteriosAceite = [],
+        private ?CriteriosAceite $criterios = null,
         private ?EtapaCorrecao $etapa = null,
         private ?string $parecer = null,
         /** @var array<string, string> */
         private array $rastreabilidade = [],
+        private ?int $releaseId = null,
+        private ?ParametrosQa $qa = null,
     ) {
+        $this->criterios ??= CriteriosAceite::vazio();
+        $this->qa ??= new ParametrosQa();
         $this->validar();
     }
 
@@ -68,9 +75,41 @@ final class PlanoTeste
         ?EtapaCorrecao $etapa = null,
         ?string $parecer = null,
         array $rastreabilidade = [],
+        ?int $releaseId = null,
+        ?ParametrosQa $qa = null,
     ): self {
         return new self($id, $nome, $descricao, $projeto, $versao, $responsavel, $status, $criadoEm, $atualizadoEm,
-            $tipo, $referenciaExterna, $origemExterna, $analise, array_values($criteriosAceite), $etapa, $parecer, $rastreabilidade);
+            $tipo, $referenciaExterna, $origemExterna, $analise, CriteriosAceite::deArray($criteriosAceite), $etapa, $parecer, $rastreabilidade,
+            $releaseId, $qa);
+    }
+
+    /** Plano de teste de uma release/hotfix do Flow (um por release), com parâmetros de QA já preenchidos. */
+    public static function criarRelease(string $nome, int $releaseId, string $versao, ?string $projeto, ParametrosQa $qa): self
+    {
+        $plano = new self(null, trim($nome), null, $projeto, $versao, null, StatusPlano::RASCUNHO, tipo: TipoPlano::RELEASE, releaseId: $releaseId, qa: $qa);
+
+        return $plano;
+    }
+
+    public function ehRelease(): bool
+    {
+        return $this->tipo === TipoPlano::RELEASE;
+    }
+
+    public function atualizarParametrosQa(array $dados): void
+    {
+        $this->garantirEditavel();
+        $this->qa = $this->qa->com($dados);
+    }
+
+    /** Decisão humana de go/no-go; pode ser registrada mesmo com o plano concluído. */
+    public function registrarDecisao(DecisaoGoNoGo $decisao, ?string $justificativa, ?string $por, ?DateTimeImmutable $em = null): void
+    {
+        if ($decisao !== DecisaoGoNoGo::GO && trim((string) $justificativa) === '') {
+            throw new DomainException('Informe a justificativa para No-Go ou Go com ressalvas.');
+        }
+        $this->qa = $this->qa->comDecisao($decisao, Texto::vazioParaNull($justificativa), Texto::vazioParaNull($por),
+            ($em ?? new DateTimeImmutable())->format(DATE_ATOM));
     }
 
     /** Plano de validação de correção ligado a um ticket (ex.: FLOW-1234). */
@@ -149,9 +188,7 @@ final class PlanoTeste
     }
 
     /**
-     * Mescla critérios de aceite no plano. Cada item é uma descrição (string) ou ['codigo' => ?, 'descricao' => ...].
-     * Com código, atualiza o critério de mesmo código; sem código, reaproveita o de descrição igual ou cria o próximo CA-NN.
-     * Status e evidência já avaliados são preservados; critérios que não vieram na lista não são removidos.
+     * Mescla critérios de aceite no plano (delegando ao VO CriteriosAceite).
      *
      * @param  array<int, string|array{codigo?: ?string, descricao?: ?string}>  $itens
      */
@@ -160,119 +197,37 @@ final class PlanoTeste
         $this->garantirCorrecao();
         $this->garantirEditavel();
 
-        foreach ($itens as $item) {
-            $codigo = is_array($item) ? self::normalizarCodigo($item['codigo'] ?? null) : null;
-            $descricao = trim((string) (is_array($item) ? ($item['descricao'] ?? '') : $item));
-            if ($descricao === '') {
-                throw new DomainException('Todo critério de aceite precisa de uma descrição.');
-            }
-
-            $indice = $codigo !== null
-                ? $this->indiceDoCriterio($codigo)
-                : $this->indicePorDescricao($descricao);
-
-            if ($indice !== null) {
-                $this->criteriosAceite[$indice]['descricao'] = $descricao;
-                continue;
-            }
-
-            $this->criteriosAceite[] = [
-                'codigo' => $codigo ?? $this->proximoCodigoCriterio(),
-                'descricao' => $descricao,
-                'status' => StatusCriterio::PENDENTE->value,
-                'evidencia' => null,
-                'avaliado_em' => null,
-                'avaliado_por' => null,
-            ];
-        }
+        $this->criterios = $this->criterios->mesclar($itens);
     }
 
     public function avaliarCriterio(string $codigo, bool $atendido, ?string $evidencia = null, ?string $avaliadoPor = null, ?DateTimeImmutable $em = null): void
     {
         $this->garantirCorrecao();
 
-        $normalizado = self::normalizarCodigo($codigo) ?? '';
-        $indice = $this->indiceDoCriterio($normalizado)
-            ?? throw new DomainException(sprintf(
-                'Critério "%s" não existe neste plano. Códigos disponíveis: %s.',
-                $codigo, implode(', ', $this->codigosDosCriterios()) ?: 'nenhum',
-            ));
-
-        $evidencia = $evidencia !== null && trim($evidencia) !== '' ? trim($evidencia) : null;
-
-        $this->criteriosAceite[$indice]['status'] = ($atendido ? StatusCriterio::ATENDIDO : StatusCriterio::NAO_ATENDIDO)->value;
-        $this->criteriosAceite[$indice]['evidencia'] = $evidencia;
-        $this->criteriosAceite[$indice]['avaliado_em'] = ($em ?? new DateTimeImmutable())->format(DATE_ATOM);
-        $this->criteriosAceite[$indice]['avaliado_por'] = $avaliadoPor !== null && trim($avaliadoPor) !== '' ? trim($avaliadoPor) : null;
+        $this->criterios = $this->criterios->avaliar($codigo, $atendido, $evidencia, $avaliadoPor, $em);
     }
 
     public function possuiCriterio(string $codigo): bool
     {
-        return $this->indiceDoCriterio(self::normalizarCodigo($codigo) ?? '') !== null;
+        return $this->criterios->possui($codigo);
     }
 
     /** @return string[] */
     public function codigosDosCriterios(): array
     {
-        return array_column($this->criteriosAceite, 'codigo');
+        return $this->criterios->codigos();
     }
 
     /** @return array{criterios_total: int, atendidos: int, nao_atendidos: int, pendentes: int} */
     public function resumoCriterios(): array
     {
-        $conta = fn (StatusCriterio $s) => count(array_filter($this->criteriosAceite, fn ($c) => $c['status'] === $s->value));
-
-        return [
-            'criterios_total' => count($this->criteriosAceite),
-            'atendidos' => $conta(StatusCriterio::ATENDIDO),
-            'nao_atendidos' => $conta(StatusCriterio::NAO_ATENDIDO),
-            'pendentes' => $conta(StatusCriterio::PENDENTE),
-        ];
+        return $this->criterios->resumo();
     }
 
     /** "ca-1", "CA01", " CA-01 " -> "CA-01"; outros códigos só são aparados e postos em maiúsculas. */
     public static function normalizarCodigo(?string $codigo): ?string
     {
-        $codigo = $codigo !== null ? mb_strtoupper(trim($codigo)) : '';
-        if ($codigo === '') {
-            return null;
-        }
-
-        return preg_match('/^CA-?(\d+)$/', $codigo, $m) ? sprintf('CA-%02d', (int) $m[1]) : $codigo;
-    }
-
-    private function indiceDoCriterio(string $codigo): ?int
-    {
-        foreach ($this->criteriosAceite as $i => $c) {
-            if ($c['codigo'] === $codigo) {
-                return $i;
-            }
-        }
-
-        return null;
-    }
-
-    private function indicePorDescricao(string $descricao): ?int
-    {
-        foreach ($this->criteriosAceite as $i => $c) {
-            if (mb_strtolower(trim($c['descricao'])) === mb_strtolower($descricao)) {
-                return $i;
-            }
-        }
-
-        return null;
-    }
-
-    private function proximoCodigoCriterio(): string
-    {
-        $maior = 0;
-        foreach ($this->criteriosAceite as $c) {
-            if (preg_match('/^CA-(\d+)$/', $c['codigo'], $m)) {
-                $maior = max($maior, (int) $m[1]);
-            }
-        }
-
-        return sprintf('CA-%02d', $maior + 1);
+        return CriteriosAceite::normalizarCodigo($codigo);
     }
 
     private function garantirCorrecao(): void
@@ -373,7 +328,9 @@ final class PlanoTeste
     /** @return array<string, string> */
     public function rastreabilidade(): array { return $this->rastreabilidade; }
     /** @return array<int, array<string, mixed>> */
-    public function criteriosAceite(): array { return $this->criteriosAceite; }
+    public function criteriosAceite(): array { return $this->criterios->toArray(); }
+    public function releaseId(): ?int { return $this->releaseId; }
+    public function parametrosQa(): ParametrosQa { return $this->qa; }
 
     public function toArray(): array
     {
@@ -394,13 +351,14 @@ final class PlanoTeste
             'origem_externa' => $this->origemExterna?->value,
             'origem_externa_rotulo' => $this->origemExterna?->rotulo(),
             'analise' => $this->analise,
-            'criterios_aceite' => $this->criteriosAceite,
+            'criterios_aceite' => $this->criterios->toArray(),
             'etapa' => $this->etapa?->value,
             'etapa_rotulo' => $this->etapa?->rotulo(),
             'parecer' => $this->parecer,
             'rastreabilidade' => (object) $this->rastreabilidade,
             // O veredito depende dos resultados dos casos; a camada de aplicação (VeredictoDoPlano) preenche este campo.
             'veredito' => null,
-        ];
+            'release_id' => $this->releaseId,
+        ] + $this->qa->toArray();
     }
 }

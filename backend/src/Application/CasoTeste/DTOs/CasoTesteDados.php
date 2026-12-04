@@ -14,8 +14,13 @@ final class CasoTesteDados
         public readonly ?string $preCondicoes = null,
         public readonly ?int $ordem = null,
         public readonly ?int $moduloId = null,
+        /** @var array<string, mixed> parâmetros de QA informados (vazio = não informados; mantém os atuais) */
+        public readonly array $qa = [],
     ) {
     }
+
+    public const CAMPOS_QA = ['caso_flow_id', 'numero', 'tipo_teste', 'tecnica', 'risco_probabilidade', 'risco_impacto',
+        'evidencia_obrigatoria', 'criterios', 'requisito_ref', 'automatizado'];
 
     public static function deArray(array $dados): self
     {
@@ -27,6 +32,7 @@ final class CasoTesteDados
             preCondicoes: $dados['pre_condicoes'] ?? null,
             ordem: isset($dados['ordem']) ? (int) $dados['ordem'] : null,
             moduloId: ! empty($dados['modulo_id']) ? (int) $dados['modulo_id'] : null,
+            qa: array_intersect_key($dados, array_flip(self::CAMPOS_QA)),
         );
     }
 }

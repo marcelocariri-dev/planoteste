@@ -9,9 +9,9 @@ class ExecucaoModel extends Model
 {
     protected $table = 'execucoes_teste';
 
-    protected $fillable = ['caso_id', 'resultado', 'observacao', 'executado_por', 'executado_em'];
+    protected $fillable = ['caso_id', 'resultado', 'observacao', 'executado_por', 'executado_em', 'severidade', 'defeito_ref', 'evidencia', 'ambiente', 'defeito_resolvido'];
 
-    protected $casts = ['executado_em' => 'immutable_datetime', 'caso_id' => 'integer'];
+    protected $casts = ['executado_em' => 'immutable_datetime', 'caso_id' => 'integer', 'defeito_resolvido' => 'boolean'];
 
     public function caso(): BelongsTo
     {
